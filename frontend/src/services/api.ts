@@ -20,19 +20,6 @@ import type {
 
 const BASE_URL = '/api';
 
-let _isBackendOffline = false;
-let _lastSuccessfulFetch: number | null = null;
-
-/** Returns whether the backend API is currently unreachable. */
-export function isBackendOffline(): boolean {
-  return _isBackendOffline;
-}
-
-/** Formatted timestamp of the most recent successful API response. */
-export function lastUpdatedAt(): string | null {
-  return _lastSuccessfulFetch ? new Date(_lastSuccessfulFetch).toLocaleTimeString() : null;
-}
-
 function getAuthHeaders(): Record<string, string> {
   const token = localStorage.getItem('intelliroads_token');
   const headers: Record<string, string> = { 'Accept': 'application/json' };
@@ -51,64 +38,40 @@ function handleAuthError(response: Response) {
 
 
 async function apiFetch<T>(path: string): Promise<T> {
-  try {
-    const response = await fetch(`${BASE_URL}${path}`, {
-      headers: getAuthHeaders(),
-    });
-    if (!response.ok) {
-      handleAuthError(response);
-      _isBackendOffline = response.status >= 500;
-      throw new Error(`API error ${response.status}: ${response.statusText} at ${path}`);
-    }
-    _isBackendOffline = false;
-    _lastSuccessfulFetch = Date.now();
-    return response.json() as Promise<T>;
-  } catch (err) {
-    _isBackendOffline = true;
-    throw err;
+  const response = await fetch(`${BASE_URL}${path}`, {
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) {
+    handleAuthError(response);
+    throw new Error(`API error ${response.status}: ${response.statusText} at ${path}`);
   }
+  return response.json() as Promise<T>;
 }
 
 async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  try {
-    const response = await fetch(`${BASE_URL}${path}`, {
-      method: 'POST',
-      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      handleAuthError(response);
-      _isBackendOffline = response.status >= 500;
-      throw new Error(`API error ${response.status}: ${response.statusText} at ${path}`);
-    }
-    _isBackendOffline = false;
-    _lastSuccessfulFetch = Date.now();
-    return response.json() as Promise<T>;
-  } catch (err) {
-    _isBackendOffline = true;
-    throw err;
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    handleAuthError(response);
+    throw new Error(`API error ${response.status}: ${response.statusText} at ${path}`);
   }
+  return response.json() as Promise<T>;
 }
 
 async function apiPut<T>(path: string, body: unknown): Promise<T> {
-  try {
-    const response = await fetch(`${BASE_URL}${path}`, {
-      method: 'PUT',
-      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      handleAuthError(response);
-      _isBackendOffline = response.status >= 500;
-      throw new Error(`API error ${response.status}: ${response.statusText} at ${path}`);
-    }
-    _isBackendOffline = false;
-    _lastSuccessfulFetch = Date.now();
-    return response.json() as Promise<T>;
-  } catch (err) {
-    _isBackendOffline = true;
-    throw err;
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method: 'PUT',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    handleAuthError(response);
+    throw new Error(`API error ${response.status}: ${response.statusText} at ${path}`);
   }
+  return response.json() as Promise<T>;
 }
 
 
@@ -216,22 +179,6 @@ export async function setControllerMode(mode: ControllerMode): Promise<{ status:
   return apiPost<{ status: string; mode: ControllerMode }>('/rl/mode', { mode });
 }
 
-/** Which model drives DQN mode. The final obs-v2 model reports its file, schema and live decision counts. */
-export interface ActiveModelInfo {
-  model: string;
-  mode: ControllerMode;
-  file?: string;
-  obs_version?: string;
-  state_size?: number;
-  selected_episode?: number;
-  sha256?: string;
-  stats?: { decisions: number; action_counts: Record<string, number> };
-}
-
-export async function fetchActiveModel(): Promise<ActiveModelInfo> {
-  return apiFetch<ActiveModelInfo>('/rl/model');
-}
-
 export interface JunctionThresholds {
   low_threshold: number;
   medium_threshold: number;
@@ -275,22 +222,4 @@ export async function fetchAllData(): Promise<Omit<TrafficSnapshot, 'vehicles' |
     emergency,
     timestamp: Date.now(),
   };
-}
-
-export type InjectVehicleType = 'passenger' | 'motorcycle' | 'bus';
-
-export interface InjectResult {
-  status: string;
-  added: number;
-  vehicle_type: InjectVehicleType;
-  per_route: Record<string, number>;
-}
-
-/** Add a manual number of vehicles to the running simulation. */
-export async function injectVehicles(
-  count: number,
-  vehicleType: InjectVehicleType,
-  route: string,
-): Promise<InjectResult> {
-  return apiPost<InjectResult>('/scenario/inject', { count, vehicle_type: vehicleType, route });
 }

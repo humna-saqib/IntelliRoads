@@ -1,124 +1,85 @@
-import { useEffect, useState } from 'react';
+import React from 'react';
 import { useTraffic } from '../context/TrafficContext';
 import IntersectionMap from '../components/widgets/IntersectionMap';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
-import LoadingSpinner from '../components/ui/LoadingSpinner';
-import ErrorState from '../components/ui/ErrorState';
-import { getJunctionName, getTrafficLevelInWords } from '../constants/plainWords';
-import clsx from 'clsx';
-
-const signalTone: Record<string, string> = {
-  GREEN: 'bg-sig-green',
-  YELLOW: 'bg-sig-yellow',
-  RED: 'bg-sig-red',
-};
+import { Info, TrafficCone } from 'lucide-react';
 
 export default function MapPage() {
-  const { intersections, isLoading, isBackendOffline, retryConnection } = useTraffic();
-  const [selectedJunctionId, setSelectedJunctionId] = useState<string | null>(null);
+  const { intersections } = useTraffic();
 
-  useEffect(() => {
-    document.title = 'Traffic Map · IntelliRoads';
-  }, []);
-
-  if (isBackendOffline && intersections.length === 0) {
-    return (
-      <div className="py-12">
-        <ErrorState
-          title="Traffic map unavailable"
-          message="We can't connect to the traffic server right now to display the junction map."
-          onRetry={retryConnection}
-        />
-      </div>
-    );
-  }
-
-  if (isLoading && intersections.length === 0) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <LoadingSpinner size="lg" label="Loading traffic network…" />
-      </div>
-    );
-  }
+  const getSignalColorClass = (signal: string) => {
+    switch (signal?.toUpperCase()) {
+      case 'GREEN': return 'text-green-500 font-bold';
+      case 'YELLOW': return 'text-yellow-500 font-bold';
+      case 'RED': return 'text-red-500 font-bold';
+      default: return 'text-slate-500';
+    }
+  };
 
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+    <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      {/* Intersection Map Widget takes 2/3 width */}
       <div className="xl:col-span-2">
-        <IntersectionMap
-          selectedJunctionId={selectedJunctionId}
-          onSelectJunction={setSelectedJunctionId}
-        />
+        <IntersectionMap />
       </div>
 
-      <div className="space-y-4">
-        <Card title="Junctions" subtitle="Click any junction on the map or list to inspect" padded={false}>
-          <ul className="divide-y divide-line">
+      {/* Side Panel for Intersection Details takes 1/3 width */}
+      <div className="space-y-6">
+        <Card
+          title="Intersection Directory"
+          subtitle="Monitored junctions status details"
+          icon={<TrafficCone className="h-5 w-5 text-purple-500" />}
+        >
+          <div className="space-y-4 mt-2">
             {intersections.map((intersection) => (
-              <li
+              <div 
                 key={intersection.id}
-                onClick={() => setSelectedJunctionId(intersection.id)}
-                className={clsx(
-                  'cursor-pointer px-4 py-3 transition-colors hover:bg-subtle',
-                  selectedJunctionId === intersection.id && 'bg-brand/5 border-l-2 border-brand',
-                )}
+                className="p-4 rounded-lg bg-slate-900/50 border border-slate-800 space-y-2 hover:border-slate-700 transition-colors"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[13px] font-medium">{getJunctionName(intersection.id)}</p>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                    {(() => {
-                      const level = getTrafficLevelInWords(intersection.congestion_status, intersection.density);
-                      return (
-                        <Badge
-                          label={level.label}
-                          variant={level.variant}
-                          size="sm"
-                        />
-                      );
-                    })()}
-                    {intersection.congestion_status === 'CONGESTED' && (
-                      <Badge
-                        label="Warning active"
-                        variant="danger"
-                        size="sm"
-                      />
-                    )}
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-slate-100">{intersection.name}</h3>
+                  <Badge 
+                    label={intersection.congestion_status} 
+                    variant={intersection.congestion_status === 'CONGESTED' ? 'danger' : 'success'} 
+                    size="sm"
+                  />
+                </div>
+                
+                <div className="border-t border-slate-800/80 my-2" />
+                
+                <div className="grid grid-cols-2 gap-2 text-xs text-slate-400">
+                  <div>
+                    Signal state: <span className={getSignalColorClass(intersection.signal)}>{intersection.signal}</span>
+                  </div>
+                  <div>
+                    Vehicles: <span className="font-semibold text-slate-200">{intersection.vehicle_count}</span>
+                  </div>
+                  <div className="col-span-2">
+                    Density: <span className="font-semibold text-slate-200">{intersection.density} veh/km</span>
                   </div>
                 </div>
-                <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <dt className="text-faint">Signal</dt>
-                    <dd className="mt-0.5 flex items-center gap-1.5 text-ink">
-                      <span className={clsx('h-2 w-2 rounded-full', signalTone[intersection.signal?.toUpperCase()] ?? 'bg-faint')} />
-                      {intersection.signal.charAt(0) + intersection.signal.slice(1).toLowerCase()}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-faint">Vehicles</dt>
-                    <dd className="mt-0.5 font-mono tabular-nums text-ink">{intersection.vehicle_count}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-faint">How crowded</dt>
-                    <dd className="mt-0.5 font-mono tabular-nums text-ink">
-                      {Number(intersection.density).toFixed(1)}
-                      <span className="ml-0.5 text-2xs text-faint">cars/km</span>
-                    </dd>
-                  </div>
-                </dl>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         </Card>
-
-        <Card title="How the signals are controlled">
-          <div className="space-y-3 text-xs leading-relaxed text-muted">
+        
+        <Card
+          title="Junction Control Information"
+          icon={<Info className="h-5 w-5 text-blue-500" />}
+        >
+          <div className="text-xs text-slate-400 space-y-2 leading-relaxed">
             <p>
-              <span className="font-medium text-ink">Standard timing</span> sets the green light duration based on how crowded the road is:
-              light traffic (under 20 cars per km) gives 20 seconds, moderate traffic (20 to 40 cars per km) gives 35 seconds, and heavy traffic (over 40 cars per km) gives 55 seconds.
+              IntelliRoads employs a rule-based adaptive controller that modifies signal timing according to local lane densities.
             </p>
-            <p>
-              <span className="font-medium text-ink">Smart AI</span> continuously monitors live vehicle queues and automatically extends or changes green lights every 5 seconds to clear bottlenecks.
+            <p className="font-semibold text-slate-300">
+              Control Rules:
             </p>
+            <ul className="list-disc pl-4 space-y-1">
+              <li>Low Density (&lt;20 veh/km): <span className="text-green-400">20s green phase</span></li>
+              <li>Medium Density (20-40 veh/km): <span className="text-yellow-400">35s green phase</span></li>
+              <li>High Density (&gt;40 veh/km): <span className="text-red-400">55s green phase</span></li>
+            </ul>
           </div>
         </Card>
       </div>

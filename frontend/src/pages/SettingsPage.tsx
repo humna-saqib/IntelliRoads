@@ -1,19 +1,13 @@
-import { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { fetchAllThresholds, updateJunctionThresholds, type JunctionThresholds } from '../services/api';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
-import ErrorState from '../components/ui/ErrorState';
-import PageIntro from '../components/ui/PageIntro';
-import Card from '../components/ui/Card';
-import { Check } from 'lucide-react';
-import { getJunctionName } from '../constants/plainWords';
-import { useToast } from '../context/ToastContext';
+import { Settings2, Save, RotateCcw, CheckCircle, AlertTriangle } from 'lucide-react';
 
-// Default thresholds matching backend/app/core/threshold_config.py (lines 32-34)
-// (DEFAULT_LOW_THRESHOLD = 20.0, DEFAULT_MEDIUM_THRESHOLD = 40.0, DEFAULT_CONGESTION_THRESHOLD = 40.0)
-const BACKEND_DEFAULTS: JunctionThresholds = {
-  low_threshold: 20,
-  medium_threshold: 40,
-  congestion_threshold: 40,
+const JUNCTION_LABELS: Record<string, string> = {
+  junctionA: 'Junction A',
+  junctionB: 'Junction B',
+  junctionC: 'Junction C',
+  junctionD: 'Junction D',
 };
 
 type FormState = Record<string, JunctionThresholds>;
@@ -21,16 +15,10 @@ type SaveState = Record<string, 'idle' | 'saving' | 'saved' | 'error'>;
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
-  const toast = useToast();
-
-  useEffect(() => {
-    document.title = 'Settings · IntelliRoads';
-  }, []);
   const [original, setOriginal] = useState<FormState>({});
   const [form, setForm] = useState<FormState>({});
   const [saveState, setSaveState] = useState<SaveState>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [pendingJunctionId, setPendingJunctionId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,40 +39,29 @@ export default function SettingsPage() {
 
   const handleChange = (junctionId: string, field: keyof JunctionThresholds, value: string) => {
     const num = parseFloat(value);
-    setForm((prev) => ({ ...prev, [junctionId]: { ...prev[junctionId], [field]: isNaN(num) ? 0 : num } }));
+    setForm((prev) => ({
+      ...prev,
+      [junctionId]: { ...prev[junctionId], [field]: isNaN(num) ? 0 : num },
+    }));
     setSaveState((prev) => ({ ...prev, [junctionId]: 'idle' }));
   };
 
-  const isDirty = (junctionId: string) => JSON.stringify(form[junctionId]) !== JSON.stringify(original[junctionId]);
+  const isDirty = (junctionId: string) =>
+    JSON.stringify(form[junctionId]) !== JSON.stringify(original[junctionId]);
 
-  const handleUndo = (junctionId: string) => {
+  const handleReset = (junctionId: string) => {
     setForm((prev) => ({ ...prev, [junctionId]: original[junctionId] }));
     setErrors((prev) => ({ ...prev, [junctionId]: '' }));
     setSaveState((prev) => ({ ...prev, [junctionId]: 'idle' }));
   };
 
-  const handleResetToDefaults = (junctionId: string) => {
-    setForm((prev) => ({ ...prev, [junctionId]: { ...BACKEND_DEFAULTS } }));
-    setErrors((prev) => ({ ...prev, [junctionId]: '' }));
-    setSaveState((prev) => ({ ...prev, [junctionId]: 'idle' }));
-  };
-
-  const handleResetAllToDefaults = () => {
-    setForm((prev) => Object.fromEntries(Object.keys(prev).map((k) => [k, { ...BACKEND_DEFAULTS }])));
-    setErrors({});
-  };
-
-  const handleUndoAll = () => {
-    setForm({ ...original });
-    setErrors({});
-  };
-
-  const hasAnyChanges = Object.keys(form).some((id) => isDirty(id));
-
   const handleSave = async (junctionId: string) => {
     const values = form[junctionId];
     if (values.low_threshold >= values.medium_threshold) {
-      setErrors((prev) => ({ ...prev, [junctionId]: 'The low threshold must be less than the medium threshold.' }));
+      setErrors((prev) => ({
+        ...prev,
+        [junctionId]: 'Low threshold must be less than medium threshold.',
+      }));
       return;
     }
     setErrors((prev) => ({ ...prev, [junctionId]: '' }));
@@ -94,49 +71,40 @@ export default function SettingsPage() {
       setOriginal((prev) => ({ ...prev, [junctionId]: saved }));
       setForm((prev) => ({ ...prev, [junctionId]: saved }));
       setSaveState((prev) => ({ ...prev, [junctionId]: 'saved' }));
-      setTimeout(() => setSaveState((prev) => ({ ...prev, [junctionId]: 'idle' })), 2000);
-      toast.success('Settings saved.', 'Changes applied');
+      setTimeout(() => {
+        setSaveState((prev) => ({ ...prev, [junctionId]: 'idle' }));
+      }, 2000);
     } catch (err) {
       console.error(`Failed to save thresholds for ${junctionId}:`, err);
-      setErrors((prev) => ({ ...prev, [junctionId]: 'Could not save. Please try again.' }));
+      setErrors((prev) => ({
+        ...prev,
+        [junctionId]: 'Failed to save — please try again.',
+      }));
       setSaveState((prev) => ({ ...prev, [junctionId]: 'error' }));
-      toast.error('Could not save. Please try again.', 'Save failed');
     }
   };
 
   if (loading) {
-    return <LoadingSpinner label="Loading settings…" center />;
-  }
-
-  if (Object.keys(form).length === 0) {
-    return (
-      <div className="py-12">
-        <ErrorState
-          title="Threshold settings unavailable"
-          message="We can't connect to the server right now to load the junction thresholds."
-          onRetry={load}
-        />
-      </div>
-    );
+    return <LoadingSpinner label="Loading threshold settings…" center />;
   }
 
   return (
-    <div>
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <PageIntro description="Set the car-density levels (cars per km) that decide when a road is 'light', 'moderate', or 'too busy'. Warnings appear when density passes the congestion limit." />
-        <div className="flex items-center gap-2 shrink-0">
-          {hasAnyChanges && (
-            <button type="button" onClick={handleUndoAll} className="btn btn-ghost" title="Revert all unsaved changes to last saved values">
-              Undo changes
-            </button>
-          )}
-          <button type="button" onClick={handleResetAllToDefaults} className="btn btn-ghost">
-            Reset to defaults
-          </button>
+    <div className="space-y-6">
+      {/* Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/40 p-5 rounded-2xl border border-white/5 backdrop-blur-md">
+        <div>
+          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+            <Settings2 className="h-6 w-6 text-primary-400" />
+            Intersection Settings
+          </h1>
+          <p className="text-xs text-slate-400 mt-1">
+            Configure density and congestion thresholds per intersection
+          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* Per-junction threshold cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {Object.keys(form)
           .sort()
           .map((junctionId) => {
@@ -146,129 +114,100 @@ export default function SettingsPage() {
             const error = errors[junctionId];
 
             return (
-              <Card
+              <div
                 key={junctionId}
-                title={getJunctionName(junctionId)}
-                action={dirty ? <span className="text-xs text-warn">Unsaved changes</span> : undefined}
+                className="rounded-2xl border border-white/5 bg-slate-900/40 backdrop-blur-md p-5"
               >
-                <div className="space-y-3.5">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-sm font-semibold text-white">
+                    {JUNCTION_LABELS[junctionId] ?? junctionId}
+                  </h2>
+                  {!dirty && state === 'idle' && (
+                    <span className="text-[10px] text-slate-500 uppercase tracking-wide">
+                      No unsaved changes
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-3">
                   <ThresholdField
-                    id={`${junctionId}-low`}
                     label="Low density threshold"
-                    hint="Roads are considered lightly trafficked below this many cars per km — no warning will appear."
+                    hint="Below this, density is LOW (veh/km)"
                     value={values.low_threshold}
                     onChange={(v) => handleChange(junctionId, 'low_threshold', v)}
-                    min={0}
-                    max={150}
-                    previewFn={(v) => `Roads with up to ${v} cars per km will be treated as lightly trafficked.`}
                   />
                   <ThresholdField
-                    id={`${junctionId}-medium`}
                     label="Medium density threshold"
-                    hint="Above this limit the road is classed as moderately busy. The signal gets more time for heavy approaches."
+                    hint="Below this, density is MEDIUM; at/above is HIGH (veh/km)"
                     value={values.medium_threshold}
                     onChange={(v) => handleChange(junctionId, 'medium_threshold', v)}
-                    min={0}
-                    max={150}
-                    previewFn={(v) => `Roads crossing ${v} cars per km will move into the 'moderate' category.`}
                   />
                   <ThresholdField
-                    id={`${junctionId}-congestion`}
                     label="Congestion threshold"
-                    hint="A warning appears when the road carries more than this many cars per km."
+                    hint="Density above this triggers a congestion alert (veh/km)"
                     value={values.congestion_threshold}
                     onChange={(v) => handleChange(junctionId, 'congestion_threshold', v)}
-                    min={0}
-                    max={150}
-                    previewFn={(v) => `A warning will appear when more than ${v} cars per km are on the road.`}
                   />
                 </div>
 
-                {error && <p className="mt-3 text-xs text-bad">{error}</p>}
+                {error && (
+                  <div className="flex items-center gap-1.5 mt-3 text-[11px] text-danger-400">
+                    <AlertTriangle size={12} />
+                    {error}
+                  </div>
+                )}
 
-                <div className="mt-4 flex items-center gap-2 flex-wrap">
-                  <button type="button" disabled={!dirty || state === 'saving'} onClick={() => setPendingJunctionId(junctionId)} className="btn btn-primary">
-                    {state === 'saved' && <Check size={14} />}
+                <div className="flex items-center gap-2 mt-4">
+                  <button
+                    type="button"
+                    disabled={!dirty || state === 'saving'}
+                    onClick={() => handleSave(junctionId)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-primary-600/20 text-primary-300 border border-primary-500/30 hover:bg-primary-600/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {state === 'saved' ? <CheckCircle size={13} /> : <Save size={13} />}
                     {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Save changes'}
                   </button>
-                  <button type="button" disabled={!dirty} onClick={() => handleUndo(junctionId)} className="btn btn-ghost" title="Revert to last saved values">
-                    Undo changes
-                  </button>
-                  <button type="button" onClick={() => handleResetToDefaults(junctionId)} className="btn btn-ghost text-xs text-muted" title="Restore system defaults (20 / 40 / 40)">
-                    Reset to defaults
+                  <button
+                    type="button"
+                    disabled={!dirty}
+                    onClick={() => handleReset(junctionId)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <RotateCcw size={13} />
+                    Reset
                   </button>
                 </div>
-              </Card>
+              </div>
             );
           })}
       </div>
-
-      {pendingJunctionId && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-          <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-xl">
-            <h2 id="confirm-title" className="text-sm font-semibold text-ink">Save changes?</h2>
-            <p className="mt-1.5 text-xs text-muted">
-              Saving new thresholds for <strong>{getJunctionName(pendingJunctionId)}</strong> will immediately change when warnings appear and how signals are timed.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setPendingJunctionId(null)} className="btn btn-ghost">Cancel</button>
-              <button
-                type="button"
-                onClick={() => { const id = pendingJunctionId; setPendingJunctionId(null); handleSave(id); }}
-                className="btn btn-primary"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
 function ThresholdField({
-  id,
   label,
   hint,
   value,
   onChange,
-  min = 0,
-  max = 200,
-  previewFn,
 }: {
-  id: string;
   label: string;
   hint: string;
   value: number;
   onChange: (value: string) => void;
-  min?: number;
-  max?: number;
-  previewFn?: (v: number) => string;
 }) {
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <label htmlFor={id} className="field-label">{label}</label>
-        <span className="font-mono text-sm tabular-nums font-semibold text-ink">{value} cars/km</span>
-      </div>
+      <label className="block text-xs font-medium text-slate-300 mb-1">{label}</label>
       <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={1}
+        type="number"
+        step="0.1"
+        min="0"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1.5 w-full accent-brand"
-        aria-label={label}
+        className="w-full px-3 py-2 rounded-lg bg-white/[0.03] border border-white/8 text-sm text-white focus:outline-none focus:border-primary-500/50 focus:bg-white/[0.05] transition-colors"
       />
-      <p className="mt-1 text-xs text-faint">{hint}</p>
-      {previewFn && (
-        <p className="mt-1.5 rounded bg-subtle px-2.5 py-1.5 text-xs text-muted italic">
-          {previewFn(value)}
-        </p>
-      )}
+      <p className="text-[10px] text-slate-500 mt-1">{hint}</p>
     </div>
   );
 }
