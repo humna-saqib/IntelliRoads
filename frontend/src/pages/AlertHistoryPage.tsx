@@ -61,21 +61,18 @@ export default function AlertHistoryPage() {
     const nowSec = Date.now() / 1000;
 
     return history.filter((event) => {
-      // Intersection filter
       if (selectedIntersection !== 'ALL') {
         const matchesInter =
           event.intersection_id.toLowerCase().includes(selectedIntersection.toLowerCase());
         if (!matchesInter) return false;
       }
 
-      // Status filter
       if (selectedStatus !== 'ALL') {
         const isCongested = (event.status === 'CONGESTED' || (event.status as string) === 'ACTIVE') && !event.resolved_at;
         if (selectedStatus === 'ACTIVE' && !isCongested) return false;
         if (selectedStatus === 'RESOLVED' && isCongested) return false;
       }
 
-      // Time range filter
       if (timeRange !== 'ALL') {
         const eventTs = typeof event.timestamp === 'number' ? event.timestamp : new Date(event.timestamp).getTime() / 1000;
         if (timeRange === '15M' && nowSec - eventTs > 15 * 60) return false;
@@ -94,24 +91,26 @@ export default function AlertHistoryPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-gutter-lg">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/40 p-5 rounded-2xl border border-white/5 backdrop-blur-md">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg p-gutter-lg">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <ShieldAlert className="h-6 w-6 text-amber-400" />
+          <h2 className="font-headline text-headline-lg text-on-surface flex items-center gap-gutter-sm">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-status-medium/15 border border-status-medium/30 text-status-medium-text">
+              <ShieldAlert size={18} aria-hidden="true" />
+            </span>
             Congestion Alerts History
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          </h2>
+          <p className="font-body text-label-sm text-on-surface-variant mt-1">
             Historical record of bottleneck events, threshold breaches, and manual resolutions
           </p>
         </div>
 
         <button
           onClick={loadHistory}
-          className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-4 py-2 rounded-xl border border-white/10 transition-all"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] bg-surface-container-high/70 hover:bg-surface-container-highest text-on-surface font-label text-label-sm px-gutter-md rounded-DEFAULT border border-on-surface/15 transition-colors cursor-pointer"
         >
-          <RotateCcw size={14} />
+          <RotateCcw size={14} aria-hidden="true" />
           Refresh History
         </button>
       </div>
@@ -120,18 +119,18 @@ export default function AlertHistoryPage() {
       <Card
         title="Filter Alerts"
         subtitle="Search and refine alert records by location, resolution state, and timeframe"
-        icon={<Filter className="h-5 w-5 text-cyan-400" />}
+        icon={<Filter size={18} />}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-          {/* Intersection / Location filter */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md mt-2">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label htmlFor="alert-location-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1.5">
               Location / Junction
             </label>
             <select
+              id="alert-location-filter"
               value={selectedIntersection}
               onChange={(e) => setSelectedIntersection(e.target.value)}
-              className="w-full bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-cyan-500 transition-colors"
+              className="w-full min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-body-md rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
             >
               <option value="ALL">All Intersections & Lanes</option>
               <option value="junctionA">Intersection A (Northwest)</option>
@@ -141,15 +140,15 @@ export default function AlertHistoryPage() {
             </select>
           </div>
 
-          {/* Alert Status filter */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label htmlFor="alert-status-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1.5">
               Alert Status
             </label>
             <select
+              id="alert-status-filter"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-cyan-500 transition-colors"
+              className="w-full min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-body-md rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
             >
               <option value="ALL">All States (Active & Resolved)</option>
               <option value="ACTIVE">Active Congestion Only</option>
@@ -157,15 +156,15 @@ export default function AlertHistoryPage() {
             </select>
           </div>
 
-          {/* Time Window filter */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label htmlFor="alert-time-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1.5">
               Timeframe
             </label>
             <select
+              id="alert-time-filter"
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
-              className="w-full bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-cyan-500 transition-colors"
+              className="w-full min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-body-md rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
             >
               <option value="ALL">All Time</option>
               <option value="15M">Last 15 minutes</option>
@@ -175,12 +174,12 @@ export default function AlertHistoryPage() {
           </div>
         </div>
 
-        <div className="flex justify-end mt-4 pt-3 border-t border-white/5">
+        <div className="flex justify-end mt-gutter-md pt-3 border-t border-outline-variant/60">
           <button
             onClick={handleResetFilters}
-            className="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
+            className="min-h-[44px] px-3 rounded-DEFAULT text-label-sm font-label text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={13} aria-hidden="true" />
             Reset Filters
           </button>
         </div>
@@ -190,23 +189,23 @@ export default function AlertHistoryPage() {
       <Card
         title={`Alert Records (${filteredHistory.length})`}
         subtitle="Chronological log of detected bottlenecks"
-        icon={<AlertTriangle className="h-5 w-5 text-red-400" />}
+        icon={<AlertTriangle size={18} className="text-status-high-text" />}
       >
         {loading ? (
           <div className="flex py-16 justify-center">
             <LoadingSpinner size="lg" />
           </div>
         ) : filteredHistory.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-            <CheckCircle className="h-10 w-10 text-emerald-500/50 mb-3" />
-            <p className="text-sm font-medium text-slate-300">No alert records match filters</p>
-            <p className="text-xs text-slate-500 mt-1">Try resetting your filters or adjusting the timeframe.</p>
+          <div className="flex flex-col items-center justify-center py-16 text-on-surface-variant">
+            <CheckCircle className="h-10 w-10 text-status-low mb-3" aria-hidden="true" />
+            <p className="text-title-md text-on-surface">No alert records match filters</p>
+            <p className="text-label-sm text-on-surface-variant mt-1">Try resetting your filters or adjusting the timeframe.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto mt-4">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="overflow-x-auto mt-2">
+            <table className="w-full text-left border-collapse text-label-sm">
               <thead>
-                <tr className="border-b border-white/10 text-slate-400 font-semibold uppercase tracking-wider">
+                <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
                   <th className="py-3 px-4">Event ID</th>
                   <th className="py-3 px-4">Location / Lane</th>
                   <th className="py-3 px-4">Approach</th>
@@ -216,37 +215,37 @@ export default function AlertHistoryPage() {
                   <th className="py-3 px-4">Resolved At</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-200">
+              <tbody className="divide-y divide-on-surface/10 text-on-surface">
                 {filteredHistory.map((event, idx) => {
                   const isActive = (event.status === 'CONGESTED' || (event.status as string) === 'ACTIVE') && !event.resolved_at;
                   const displayId = event.id ? event.id.substring(0, 18) : `evt-${idx}`;
 
                   return (
-                    <tr key={event.id || `${event.intersection_id}-${idx}`} className="hover:bg-white/2 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-medium text-slate-300" title={event.id}>
+                    <tr key={event.id || `${event.intersection_id}-${idx}`} className="hover:bg-on-surface/5 transition-colors">
+                      <td className="py-3.5 px-4 font-mono text-on-surface-variant" title={event.id}>
                         {displayId}
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-white flex items-center gap-1.5">
-                          <MapPin size={12} className="text-slate-400" />
+                        <div className="font-semibold text-on-surface flex items-center gap-1.5">
+                          <MapPin size={13} className="text-primary shrink-0" aria-hidden="true" />
                           {getJunctionName(event.intersection_id)}
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono mt-0.5">{event.intersection_id}</div>
+                        <div className="text-label-sm text-on-surface-variant font-mono mt-0.5">{event.intersection_id}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         {event.direction ? (
-                          <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-label-sm font-semibold bg-status-medium/20 text-status-medium-text border border-status-medium/35">
                             {event.direction} Bound
                           </span>
                         ) : (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-on-surface-variant">—</span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 font-mono">
-                        <span className={isActive ? 'text-red-400 font-bold' : 'text-slate-300'}>
+                      <td className="py-3.5 px-4 font-mono tabular-nums">
+                        <span className={isActive ? 'text-status-high-text font-bold' : 'text-on-surface'}>
                           {event.density_value.toFixed(1)} veh/km
                         </span>
-                        <span className="text-slate-500 text-[10px] block">Thresh: {event.threshold}</span>
+                        <span className="text-on-surface-variant block font-sans">Thresh: {event.threshold}</span>
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <Badge
@@ -255,17 +254,17 @@ export default function AlertHistoryPage() {
                           size="sm"
                         />
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-400">
-                        <div className="flex items-center gap-1">
-                          <Clock size={12} />
+                      <td className="py-3.5 px-4 font-mono text-on-surface-variant whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <Clock size={13} aria-hidden="true" />
                           {formatDateTime(event.timestamp)}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-400">
+                      <td className="py-3.5 px-4 font-mono text-on-surface-variant whitespace-nowrap">
                         {event.resolved_at ? (
                           formatDateTime(event.resolved_at)
                         ) : (
-                          <span className="text-red-400 font-sans text-[11px]">Still Active</span>
+                          <span className="text-status-high-text font-sans font-semibold">Still Active</span>
                         )}
                       </td>
                     </tr>

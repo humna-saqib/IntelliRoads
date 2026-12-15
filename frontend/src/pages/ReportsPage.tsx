@@ -6,14 +6,14 @@ import type { PerformanceResponse, PerformanceSnapshot, DensityReading } from '.
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
-import { 
-  FileText, 
-  Download, 
-  TrendingUp, 
-  Clock, 
-  Shuffle, 
-  Layers, 
-  Activity, 
+import {
+  FileText,
+  Download,
+  TrendingUp,
+  Clock,
+  Shuffle,
+  Layers,
+  Activity,
   CheckCircle2,
   FileType,
   ChevronDown,
@@ -87,12 +87,10 @@ export default function ReportsPage() {
 
   useEffect(() => {
     loadData();
-    // Poll performance data every 5 seconds to keep metrics updated
     const id = setInterval(loadData, 5000);
     return () => clearInterval(id);
   }, [timeWindow]);
 
-  // Reload history whenever the panel opens or filters change
   useEffect(() => {
     if (historyOpen) {
       loadHistoryData();
@@ -130,9 +128,9 @@ export default function ReportsPage() {
       item.avg_tick_processing_time_ms
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," 
+    const csvContent = "data:text/csv;charset=utf-8,"
       + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    
+
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -146,17 +144,15 @@ export default function ReportsPage() {
     if (!perfData || perfData.per_minute.length === 0) return;
 
     const doc = new jsPDF();
-    
-    // Document Header
+
     doc.setFontSize(18);
     doc.setTextColor(30, 41, 59);
     doc.text("IntelliRoads - Performance Report", 14, 20);
-    
+
     doc.setFontSize(10);
     doc.setTextColor(100, 116, 139);
     doc.text(`Generated: ${new Date().toLocaleString()} | Window: Last ${timeWindow} mins`, 14, 27);
 
-    // Summary Metrics Section
     doc.setFontSize(12);
     doc.setTextColor(15, 23, 42);
     doc.text("System Overview Summary", 14, 38);
@@ -176,7 +172,6 @@ export default function ReportsPage() {
       headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
     });
 
-    // Per Minute Breakdown Table
     const finalY = (doc as any).lastAutoTable ? (doc as any).lastAutoTable.finalY + 10 : 90;
     doc.setFontSize(12);
     doc.setTextColor(15, 23, 42);
@@ -230,7 +225,6 @@ export default function ReportsPage() {
   const summary = perfData?.simulation_summary;
   const perMinute = perfData?.per_minute || [];
 
-  // Reverse per_minute list for rendering chronologically from left to right
   const chartData = [...perMinute].reverse().map(item => ({
     name: item.period_label.replace('minute_', 'Min '),
     'Wait Time (s)': item.avg_waiting_time,
@@ -241,20 +235,29 @@ export default function ReportsPage() {
     'Processing Time (ms)': item.avg_tick_processing_time_ms
   }));
 
+  const tooltipStyle = {
+    backgroundColor: 'rgba(28, 31, 35, 0.92)',
+    border: '1px solid rgba(244, 244, 245, 0.15)',
+    borderRadius: '12px',
+    color: '#F4F4F5',
+    fontSize: '12px',
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-gutter-lg">
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/40 p-5 rounded-2xl border border-white/5 backdrop-blur-md">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg p-gutter-lg">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Reports & Insights</h1>
-          <p className="text-xs text-slate-400 mt-1">Detailed performance analysis and AI baseline metrics</p>
+          <h2 className="font-headline text-headline-lg text-on-surface">Reports & Insights</h2>
+          <p className="font-body text-label-sm text-on-surface-variant mt-1">Detailed performance analysis and AI baseline metrics</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-gutter-sm">
           <select
+            aria-label="Report time window"
             value={timeWindow}
             onChange={(e) => setTimeWindow(Number(e.target.value))}
-            className="bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-primary-500 transition-colors"
+            className="min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-label-sm rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
           >
             <option value={10}>Last 10 minutes</option>
             <option value={30}>Last 30 minutes</option>
@@ -265,144 +268,126 @@ export default function ReportsPage() {
           <button
             onClick={handleExportCSV}
             disabled={chartData.length === 0}
-            className="flex items-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-all duration-200 shadow-glow-purple"
+            className="inline-flex items-center gap-2 min-h-[44px] bg-primary hover:bg-accent-soft disabled:opacity-50 text-on-primary font-label text-label-sm px-gutter-md rounded-DEFAULT transition-colors duration-state-change cursor-pointer"
           >
-            <Download size={14} />
+            <Download size={14} aria-hidden="true" />
             Export CSV
           </button>
 
           <button
             onClick={handleExportPDF}
             disabled={chartData.length === 0}
-            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-white/10 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-all duration-200 shadow-card"
+            className="inline-flex items-center gap-2 min-h-[44px] bg-surface-container-high/70 hover:bg-surface-container-highest border border-on-surface/15 disabled:opacity-50 text-on-surface font-label text-label-sm px-gutter-md rounded-DEFAULT transition-colors duration-state-change cursor-pointer"
           >
-            <FileType size={14} className="text-red-400" />
+            <FileType size={14} className="text-status-high-text" aria-hidden="true" />
             Export PDF
           </button>
         </div>
       </div>
 
       {/* Aggregate Overview Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-slate-900/60 to-slate-800/40 border border-white/5 p-5 rounded-2xl backdrop-blur-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Avg Waiting Time</span>
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
-              <Clock size={16} />
-            </div>
+            <span className="font-label text-label-sm text-on-surface-variant">Avg Waiting Time</span>
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
+              <Clock size={16} aria-hidden="true" />
+            </span>
           </div>
-          <p className="text-2xl font-bold text-white mt-2">
+          <p className="font-display text-display-lg text-status-low-text tabular-nums mt-2">
             {summary ? `${summary.avg_waiting_time.toFixed(1)}s` : (current ? `${current.avg_waiting_time.toFixed(1)}s` : '0.0s')}
           </p>
-          <p className="text-[10px] text-slate-500 mt-1">Mean wait time per vehicle</p>
+          <p className="font-body text-label-sm text-on-surface-variant mt-1">Mean wait time per vehicle</p>
         </div>
 
-        <div className="bg-gradient-to-br from-slate-900/60 to-slate-800/40 border border-white/5 p-5 rounded-2xl backdrop-blur-sm">
+        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Avg Queue Length</span>
-            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
-              <Layers size={16} />
-            </div>
+            <span className="font-label text-label-sm text-on-surface-variant">Avg Queue Length</span>
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
+              <Layers size={16} aria-hidden="true" />
+            </span>
           </div>
-          <p className="text-2xl font-bold text-white mt-2">
+          <p className="font-display text-display-lg text-accent-soft tabular-nums mt-2">
             {summary ? summary.avg_queue_length.toFixed(1) : (current ? current.avg_queue_length.toFixed(1) : '0.0')}
           </p>
-          <p className="text-[10px] text-slate-500 mt-1">Average vehicles queued per lane</p>
+          <p className="font-body text-label-sm text-on-surface-variant mt-1">Average vehicles queued per lane</p>
         </div>
 
-        <div className="bg-gradient-to-br from-slate-900/60 to-slate-800/40 border border-white/5 p-5 rounded-2xl backdrop-blur-sm">
+        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Avg Occupancy</span>
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
-              <Shuffle size={16} />
-            </div>
+            <span className="font-label text-label-sm text-on-surface-variant">Avg Occupancy</span>
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
+              <Shuffle size={16} aria-hidden="true" />
+            </span>
           </div>
-          <p className="text-2xl font-bold text-white mt-2">
+          <p className="font-display text-display-lg text-on-surface tabular-nums mt-2">
             {summary ? `${summary.avg_occupancy.toFixed(1)}%` : (current ? `${current.avg_occupancy.toFixed(1)}%` : '0.0%')}
           </p>
-          <p className="text-[10px] text-slate-500 mt-1">Lanes physical space utilized</p>
+          <p className="font-body text-label-sm text-on-surface-variant mt-1">Lanes physical space utilized</p>
         </div>
 
-        <div className="bg-gradient-to-br from-slate-900/60 to-slate-800/40 border border-white/5 p-5 rounded-2xl backdrop-blur-sm">
+        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Total Throughput</span>
-            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
-              <TrendingUp size={16} />
-            </div>
+            <span className="font-label text-label-sm text-on-surface-variant">Total Throughput</span>
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
+              <TrendingUp size={16} aria-hidden="true" />
+            </span>
           </div>
-          <p className="text-2xl font-bold text-white mt-2">
+          <p className="font-display text-display-lg text-primary tabular-nums mt-2">
             {summary ? summary.total_throughput : (current ? current.throughput_total : '0')}
           </p>
-          <p className="text-[10px] text-slate-500 mt-1">Vehicles cleared from grid</p>
+          <p className="font-body text-label-sm text-on-surface-variant mt-1">Vehicles cleared from grid</p>
         </div>
       </div>
 
       {/* Main Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Wait Time & Queue Length Timeline */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
         <Card
           title="Vehicle Queue & Wait Time"
           subtitle="Correlation between wait times and queue sizes"
-          icon={<Clock className="h-5 w-5 text-indigo-400" />}
+          icon={<Clock size={18} />}
         >
-          <div className="h-[280px] w-full mt-4">
+          <div className="h-[280px] w-full mt-2">
             {chartData.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+              <div className="flex items-center justify-center h-full text-on-surface-variant text-body-md">
                 No historic performance logs stored yet...
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.1} />
-                  <XAxis dataKey="name" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: '1px solid #334155',
-                      borderRadius: '6px',
-                      color: '#f8fafc',
-                      fontSize: '11px',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
-                  <Line type="monotone" dataKey="Wait Time (s)" stroke="#10b981" strokeWidth={2} activeDot={{ r: 6 }} />
-                  <Line type="monotone" dataKey="Queue Length" stroke="#06b6d4" strokeWidth={2} />
+                <LineChart data={chartData} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
+                  <XAxis dataKey="name" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px', color: '#A1A1AA' }} />
+                  <Line type="monotone" dataKey="Wait Time (s)" stroke="#34D399" strokeWidth={2} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="Queue Length" stroke="#F59E0B" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             )}
           </div>
         </Card>
 
-        {/* Throughput and Occupancy */}
         <Card
           title="Throughput & Space Utilization"
           subtitle="Completed trips vs physical lane occupancy"
-          icon={<TrendingUp className="h-5 w-5 text-emerald-400" />}
+          icon={<TrendingUp size={18} />}
         >
-          <div className="h-[280px] w-full mt-4">
+          <div className="h-[280px] w-full mt-2">
             {chartData.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+              <div className="flex items-center justify-center h-full text-on-surface-variant text-body-md">
                 No historic performance logs stored yet...
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.1} />
-                  <XAxis dataKey="name" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: '1px solid #334155',
-                      borderRadius: '6px',
-                      color: '#f8fafc',
-                      fontSize: '11px',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
-                  <Bar dataKey="Throughput" fill="#a78bfa" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Occupancy (%)" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                <BarChart data={chartData} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
+                  <XAxis dataKey="name" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(244, 244, 245, 0.05)' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px', color: '#A1A1AA' }} />
+                  <Bar dataKey="Throughput" fill="#34D399" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Occupancy (%)" fill="#6EE7B7" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -411,42 +396,34 @@ export default function ReportsPage() {
       </div>
 
       {/* Latency and System Load Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
         <Card
           title="Optimization Response Time"
           subtitle="AI control pipeline latency per tick"
-          icon={<Activity className="h-5 w-5 text-cyan-400" />}
+          icon={<Activity size={18} />}
           className="lg:col-span-2"
         >
-          <div className="h-[200px] w-full mt-4">
+          <div className="h-[220px] w-full mt-2">
             {chartData.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+              <div className="flex items-center justify-center h-full text-on-surface-variant text-body-md">
                 No latency history recorded...
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="latencyGlow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="#34D399" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#34D399" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.1} />
-                  <XAxis dataKey="name" stroke="#64748b" fontSize={9} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748b" fontSize={9} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      border: '1px solid #334155',
-                      borderRadius: '6px',
-                      color: '#f8fafc',
-                      fontSize: '11px',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '10px' }} />
-                  <Area type="monotone" dataKey="Controller Latency (ms)" stroke="#06b6d4" strokeWidth={2} fillOpacity={1} fill="url(#latencyGlow)" />
-                  <Area type="monotone" dataKey="Processing Time (ms)" stroke="#6366f1" strokeWidth={1} fillOpacity={0} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
+                  <XAxis dataKey="name" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: '#A1A1AA' }} />
+                  <Area type="monotone" dataKey="Controller Latency (ms)" stroke="#34D399" strokeWidth={2} fillOpacity={1} fill="url(#latencyGlow)" />
+                  <Area type="monotone" dataKey="Processing Time (ms)" stroke="#F59E0B" strokeWidth={1.5} fillOpacity={0} />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -457,35 +434,35 @@ export default function ReportsPage() {
         <Card
           title="System Optimization Event Logs"
           subtitle="Aggregated system events & adaptations"
-          icon={<FileText className="h-5 w-5 text-purple-400" />}
+          icon={<FileText size={18} />}
         >
-          <div className="space-y-4.5 mt-4">
-            <div className="flex items-center justify-between border-b border-white/5 pb-2">
-              <span className="text-xs text-slate-400">Total Signal Adaptations</span>
-              <span className="text-sm font-semibold text-white font-mono">
+          <div className="space-y-4 mt-2">
+            <div className="flex items-center justify-between border-b border-outline-variant/60 pb-2.5">
+              <span className="text-label-sm text-on-surface-variant">Total Signal Adaptations</span>
+              <span className="text-title-md text-on-surface font-mono tabular-nums">
                 {summary ? summary.total_signal_decisions : (current ? current.signal_decision_frequency : '0')}
               </span>
             </div>
 
-            <div className="flex items-center justify-between border-b border-white/5 pb-2">
-              <span className="text-xs text-slate-400">Emergency Priority Overrides</span>
-              <span className="text-sm font-semibold text-white font-mono flex items-center gap-1.5">
+            <div className="flex items-center justify-between border-b border-outline-variant/60 pb-2.5">
+              <span className="text-label-sm text-on-surface-variant">Emergency Priority Overrides</span>
+              <span className="text-title-md text-on-surface font-mono tabular-nums flex items-center gap-2">
                 <Badge label="Active Priority" variant="info" size="sm" />
                 {summary ? summary.total_emergency_activations : (current ? current.emergency_priority_activations : '0')}
               </span>
             </div>
 
-            <div className="flex items-center justify-between border-b border-white/5 pb-2">
-              <span className="text-xs text-slate-400">Congestion Events Triggered</span>
-              <span className="text-sm font-semibold text-white font-mono">
+            <div className="flex items-center justify-between border-b border-outline-variant/60 pb-2.5">
+              <span className="text-label-sm text-on-surface-variant">Congestion Events Triggered</span>
+              <span className="text-title-md text-on-surface font-mono tabular-nums">
                 {summary ? summary.total_congestion_events : (current ? current.congestion_event_count : '0')}
               </span>
             </div>
 
             <div className="flex items-center justify-between pb-1">
-              <span className="text-xs text-slate-400">AI Model Status</span>
-              <span className="text-sm font-semibold text-emerald-400 flex items-center gap-1 font-sans">
-                <CheckCircle2 size={14} />
+              <span className="text-label-sm text-on-surface-variant">AI Model Status</span>
+              <span className="text-label-lg text-primary flex items-center gap-1.5">
+                <CheckCircle2 size={15} aria-hidden="true" />
                 Rule-Based Adaptive
               </span>
             </div>
@@ -497,12 +474,12 @@ export default function ReportsPage() {
       <Card
         title="Junction Efficiency & Load Baseline"
         subtitle="Observation data per junction comparing density levels & throughput parameters"
-        icon={<Layers className="h-5 w-5 text-amber-500" />}
+        icon={<Layers size={18} />}
       >
-        <div className="overflow-x-auto mt-4">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto mt-2">
+          <table className="w-full text-left border-collapse text-label-sm">
             <thead>
-              <tr className="border-b border-white/10 text-slate-400 font-semibold uppercase tracking-wider">
+              <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
                 <th className="py-3 px-4">Junction ID</th>
                 <th className="py-3 px-4">Intersection Name</th>
                 <th className="py-3 px-4">Wait Time Threshold</th>
@@ -510,95 +487,95 @@ export default function ReportsPage() {
                 <th className="py-3 px-4 text-center">Junction Efficiency</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-slate-200">
-              <tr className="hover:bg-white/2 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-white">junctionA</td>
+            <tbody className="divide-y divide-on-surface/10 text-on-surface">
+              <tr className="hover:bg-on-surface/5 transition-colors">
+                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionA</td>
                 <td className="py-3.5 px-4">Northwest Square</td>
                 <td className="py-3.5 px-4 font-mono">90s (Max)</td>
                 <td className="py-3.5 px-4 text-center">
                   <Badge label="Optimized" variant="success" size="sm" />
                 </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-emerald-400">93%</td>
+                <td className="py-3.5 px-4 text-center font-semibold text-status-low-text tabular-nums">93%</td>
               </tr>
-              <tr className="hover:bg-white/2 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-white">junctionB</td>
+              <tr className="hover:bg-on-surface/5 transition-colors">
+                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionB</td>
                 <td className="py-3.5 px-4">Northeast Plaza</td>
                 <td className="py-3.5 px-4 font-mono">105s (Max)</td>
                 <td className="py-3.5 px-4 text-center">
                   <Badge label="Normal Load" variant="warning" size="sm" />
                 </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-yellow-400">82%</td>
+                <td className="py-3.5 px-4 text-center font-semibold text-status-medium-text tabular-nums">82%</td>
               </tr>
-              <tr className="hover:bg-white/2 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-white">junctionC</td>
+              <tr className="hover:bg-on-surface/5 transition-colors">
+                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionC</td>
                 <td className="py-3.5 px-4">Southeast Gateway</td>
                 <td className="py-3.5 px-4 font-mono">85s (Max)</td>
                 <td className="py-3.5 px-4 text-center">
                   <Badge label="Optimized" variant="success" size="sm" />
                 </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-emerald-400">91%</td>
+                <td className="py-3.5 px-4 text-center font-semibold text-status-low-text tabular-nums">91%</td>
               </tr>
-              <tr className="hover:bg-white/2 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-white">junctionD</td>
+              <tr className="hover:bg-on-surface/5 transition-colors">
+                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionD</td>
                 <td className="py-3.5 px-4">Southwest Crossing</td>
                 <td className="py-3.5 px-4 font-mono">95s (Max)</td>
                 <td className="py-3.5 px-4 text-center">
                   <Badge label="Optimized" variant="success" size="sm" />
                 </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-emerald-400">89%</td>
+                <td className="py-3.5 px-4 text-center font-semibold text-status-low-text tabular-nums">89%</td>
               </tr>
             </tbody>
           </table>
         </div>
       </Card>
+
       {/* Raw Tick History – collapsible panel */}
-      <div className="bg-slate-900/40 border border-white/5 rounded-2xl backdrop-blur-md overflow-hidden">
-        {/* Collapsible header */}
+      <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg overflow-hidden">
         <button
           id="raw-tick-history-toggle"
           onClick={() => setHistoryOpen(!historyOpen)}
-          className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/5 transition-colors"
+          className="w-full min-h-[56px] flex items-center justify-between px-gutter-lg py-gutter-md hover:bg-on-surface/5 transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
-              <Database size={16} />
-            </div>
+          <div className="flex items-center gap-gutter-sm">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
+              <Database size={16} aria-hidden="true" />
+            </span>
             <div className="text-left">
-              <p className="text-sm font-bold text-white">Raw Tick History</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">Per-tick performance snapshots &amp; per-lane density readings from SQLite</p>
+              <p className="font-headline text-title-md text-on-surface">Raw Tick History</p>
+              <p className="font-body text-label-sm text-on-surface-variant mt-0.5">Per-tick performance snapshots &amp; per-lane density readings from SQLite</p>
             </div>
           </div>
-          <span className="text-slate-400">
-            {historyOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          <span className="text-on-surface-variant">
+            {historyOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
           </span>
         </button>
 
         {historyOpen && (
-          <div className="px-5 pb-5">
+          <div className="px-gutter-lg pb-gutter-lg">
             {/* Tab switcher */}
-            <div className="flex gap-2 mb-4 border-b border-white/10 pb-3">
+            <div className="flex flex-wrap gap-gutter-sm mb-gutter-md border-b border-outline-variant/60 pb-3">
               <button
                 id="history-tab-performance"
                 onClick={() => setHistoryTab('performance')}
-                className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
+                className={`inline-flex items-center gap-1.5 min-h-[44px] text-label-sm font-label px-gutter-md rounded-DEFAULT border transition-colors cursor-pointer ${
                   historyTab === 'performance'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-primary/15 border-primary/35 text-primary'
+                    : 'border-transparent text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10'
                 }`}
               >
-                <Activity size={13} />
+                <Activity size={14} aria-hidden="true" />
                 Performance Ticks
               </button>
               <button
                 id="history-tab-density"
                 onClick={() => setHistoryTab('density')}
-                className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
+                className={`inline-flex items-center gap-1.5 min-h-[44px] text-label-sm font-label px-gutter-md rounded-DEFAULT border transition-colors cursor-pointer ${
                   historyTab === 'density'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-primary/15 border-primary/35 text-primary'
+                    : 'border-transparent text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10'
                 }`}
               >
-                <BarChart2 size={13} />
+                <BarChart2 size={14} aria-hidden="true" />
                 Density Readings
               </button>
             </div>
@@ -606,13 +583,13 @@ export default function ReportsPage() {
             {/* Performance history tab */}
             {historyTab === 'performance' && (
               <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Limit</label>
+                <div className="flex flex-wrap items-center gap-gutter-sm mb-gutter-md">
+                  <label htmlFor="perf-history-limit" className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Limit</label>
                   <select
                     id="perf-history-limit"
                     value={perfLimit}
                     onChange={(e) => setPerfLimit(Number(e.target.value))}
-                    className="bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-primary-500 transition-colors"
+                    className="min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-label-sm rounded-DEFAULT px-3 py-1.5 focus:outline-none focus:border-primary transition-colors"
                   >
                     <option value={25}>25 rows</option>
                     <option value={50}>50 rows</option>
@@ -622,7 +599,7 @@ export default function ReportsPage() {
                   <button
                     id="perf-history-refresh"
                     onClick={loadHistoryData}
-                    className="ml-auto text-xs text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 border border-white/10 px-3 py-1.5 rounded-xl transition-all"
+                    className="ml-auto min-h-[44px] text-label-sm font-label text-on-surface bg-surface-container-high/70 hover:bg-surface-container-highest border border-on-surface/15 px-gutter-md rounded-DEFAULT transition-colors cursor-pointer"
                   >
                     Refresh
                   </button>
@@ -631,15 +608,15 @@ export default function ReportsPage() {
                 {historyLoading ? (
                   <div className="flex justify-center py-10"><LoadingSpinner size="md" /></div>
                 ) : perfHistory.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-10 text-slate-500">
-                    <Activity className="h-8 w-8 text-slate-600 mb-2" />
-                    <p className="text-sm">No performance tick data yet — start the simulation.</p>
+                  <div className="flex flex-col items-center justify-center py-10 text-on-surface-variant">
+                    <Activity className="h-8 w-8 text-on-surface-variant mb-2" aria-hidden="true" />
+                    <p className="text-body-md">No performance tick data yet — start the simulation.</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[11px]">
+                    <table className="w-full text-left border-collapse text-label-sm">
                       <thead>
-                        <tr className="border-b border-white/10 text-slate-400 font-semibold uppercase tracking-wider">
+                        <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
                           <th className="py-2.5 px-3">Timestamp</th>
                           <th className="py-2.5 px-3">Sim Time (s)</th>
                           <th className="py-2.5 px-3">Wait (s)</th>
@@ -650,19 +627,19 @@ export default function ReportsPage() {
                           <th className="py-2.5 px-3">Controller (ms)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5 text-slate-200">
+                      <tbody className="divide-y divide-on-surface/10 text-on-surface">
                         {perfHistory.map((row, idx) => (
-                          <tr key={idx} className="hover:bg-white/2 transition-colors">
-                            <td className="py-2 px-3 font-mono text-slate-400">
+                          <tr key={idx} className="hover:bg-on-surface/5 transition-colors">
+                            <td className="py-2.5 px-3 font-mono text-on-surface-variant">
                               {new Date(row.timestamp * 1000).toLocaleTimeString()}
                             </td>
-                            <td className="py-2 px-3 font-mono">{row.sim_time.toFixed(1)}</td>
-                            <td className="py-2 px-3 font-mono">{row.avg_waiting_time.toFixed(2)}</td>
-                            <td className="py-2 px-3 font-mono">{row.avg_queue_length.toFixed(2)}</td>
-                            <td className="py-2 px-3 font-mono">{row.avg_occupancy.toFixed(2)}</td>
-                            <td className="py-2 px-3 font-mono">{row.throughput_total}</td>
-                            <td className="py-2 px-3 font-mono">{row.congestion_event_count}</td>
-                            <td className="py-2 px-3 font-mono">{row.controller_response_time_ms.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.sim_time.toFixed(1)}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.avg_waiting_time.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.avg_queue_length.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.avg_occupancy.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.throughput_total}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.congestion_event_count}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.controller_response_time_ms.toFixed(2)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -675,25 +652,25 @@ export default function ReportsPage() {
             {/* Density history tab */}
             {historyTab === 'density' && (
               <div>
-                <div className="flex flex-wrap items-center gap-3 mb-4">
+                <div className="flex flex-wrap items-end gap-gutter-sm mb-gutter-md">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Lane ID</label>
+                    <label htmlFor="density-history-lane-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Lane ID</label>
                     <input
                       id="density-history-lane-filter"
                       type="text"
                       placeholder="e.g. junctionA"
                       value={densityLaneFilter}
                       onChange={(e) => setDensityLaneFilter(e.target.value)}
-                      className="bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-primary-500 transition-colors w-40"
+                      className="min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface placeholder-on-surface-variant/60 text-label-sm rounded-DEFAULT px-3 py-1.5 focus:outline-none focus:border-primary transition-colors w-44"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Level</label>
+                    <label htmlFor="density-history-level-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Level</label>
                     <select
                       id="density-history-level-filter"
                       value={densityLevelFilter}
                       onChange={(e) => setDensityLevelFilter(e.target.value)}
-                      className="bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-primary-500 transition-colors"
+                      className="min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-label-sm rounded-DEFAULT px-3 py-1.5 focus:outline-none focus:border-primary transition-colors"
                     >
                       <option value="ALL">All Levels</option>
                       <option value="LOW">LOW</option>
@@ -702,12 +679,12 @@ export default function ReportsPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Limit</label>
+                    <label htmlFor="density-history-limit" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Limit</label>
                     <select
                       id="density-history-limit"
                       value={densityLimit}
                       onChange={(e) => setDensityLimit(Number(e.target.value))}
-                      className="bg-slate-950 border border-white/10 text-slate-200 text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-primary-500 transition-colors"
+                      className="min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-label-sm rounded-DEFAULT px-3 py-1.5 focus:outline-none focus:border-primary transition-colors"
                     >
                       <option value={25}>25 rows</option>
                       <option value={50}>50 rows</option>
@@ -718,7 +695,7 @@ export default function ReportsPage() {
                   <button
                     id="density-history-refresh"
                     onClick={loadHistoryData}
-                    className="mt-4 ml-auto text-xs text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 border border-white/10 px-3 py-1.5 rounded-xl transition-all"
+                    className="ml-auto min-h-[44px] text-label-sm font-label text-on-surface bg-surface-container-high/70 hover:bg-surface-container-highest border border-on-surface/15 px-gutter-md rounded-DEFAULT transition-colors cursor-pointer"
                   >
                     Refresh
                   </button>
@@ -727,15 +704,15 @@ export default function ReportsPage() {
                 {historyLoading ? (
                   <div className="flex justify-center py-10"><LoadingSpinner size="md" /></div>
                 ) : densityHistory.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-10 text-slate-500">
-                    <BarChart2 className="h-8 w-8 text-slate-600 mb-2" />
-                    <p className="text-sm">No density history yet — start the simulation or adjust filters.</p>
+                  <div className="flex flex-col items-center justify-center py-10 text-on-surface-variant">
+                    <BarChart2 className="h-8 w-8 text-on-surface-variant mb-2" aria-hidden="true" />
+                    <p className="text-body-md">No density history yet — start the simulation or adjust filters.</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[11px]">
+                    <table className="w-full text-left border-collapse text-label-sm">
                       <thead>
-                        <tr className="border-b border-white/10 text-slate-400 font-semibold uppercase tracking-wider">
+                        <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
                           <th className="py-2.5 px-3">Timestamp</th>
                           <th className="py-2.5 px-3">Sim Time (s)</th>
                           <th className="py-2.5 px-3">Lane ID</th>
@@ -746,29 +723,29 @@ export default function ReportsPage() {
                           <th className="py-2.5 px-3">Avg Wait (s)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5 text-slate-200">
+                      <tbody className="divide-y divide-on-surface/10 text-on-surface">
                         {densityHistory.map((row, idx) => (
-                          <tr key={idx} className="hover:bg-white/2 transition-colors">
-                            <td className="py-2 px-3 font-mono text-slate-400">
+                          <tr key={idx} className="hover:bg-on-surface/5 transition-colors">
+                            <td className="py-2.5 px-3 font-mono text-on-surface-variant">
                               {new Date(row.timestamp * 1000).toLocaleTimeString()}
                             </td>
-                            <td className="py-2 px-3 font-mono">{row.sim_time.toFixed(1)}</td>
-                            <td className="py-2 px-3 font-mono text-cyan-300">{row.lane_id}</td>
-                            <td className="py-2 px-3 font-mono">{row.vehicle_count}</td>
-                            <td className="py-2 px-3 font-mono">{row.density.toFixed(2)}</td>
-                            <td className="py-2 px-3 text-center">
-                              <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.sim_time.toFixed(1)}</td>
+                            <td className="py-2.5 px-3 font-mono text-primary">{row.lane_id}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.vehicle_count}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.density.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className={`inline-block px-2 py-0.5 rounded-full text-label-sm font-semibold ${
                                 row.level === 'HIGH'
-                                  ? 'bg-red-500/15 text-red-400 border border-red-500/20'
+                                  ? 'bg-status-high/20 text-status-high-text border border-status-high/35'
                                   : row.level === 'MEDIUM'
-                                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20'
-                                  : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                                  ? 'bg-status-medium/20 text-status-medium-text border border-status-medium/35'
+                                  : 'bg-status-low/20 text-status-low-text border border-status-low/35'
                               }`}>
                                 {row.level}
                               </span>
                             </td>
-                            <td className="py-2 px-3 font-mono">{row.queue_length}</td>
-                            <td className="py-2 px-3 font-mono">{row.avg_waiting_time.toFixed(2)}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.queue_length}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums">{row.avg_waiting_time.toFixed(2)}</td>
                           </tr>
                         ))}
                       </tbody>

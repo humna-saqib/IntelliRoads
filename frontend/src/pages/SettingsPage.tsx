@@ -89,22 +89,24 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-gutter-lg">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/40 p-5 rounded-2xl border border-white/5 backdrop-blur-md">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg p-gutter-lg">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Settings2 className="h-6 w-6 text-primary-400" />
+          <h2 className="font-headline text-headline-lg text-on-surface flex items-center gap-gutter-sm">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
+              <Settings2 size={18} aria-hidden="true" />
+            </span>
             Intersection Settings
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          </h2>
+          <p className="font-body text-label-sm text-on-surface-variant mt-1">
             Configure density and congestion thresholds per intersection
           </p>
         </div>
       </div>
 
       {/* Per-junction threshold cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
         {Object.keys(form)
           .sort()
           .map((junctionId) => {
@@ -116,14 +118,14 @@ export default function SettingsPage() {
             return (
               <div
                 key={junctionId}
-                className="rounded-2xl border border-white/5 bg-slate-900/40 backdrop-blur-md p-5"
+                className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg p-gutter-lg"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-semibold text-white">
+                <div className="flex items-center justify-between mb-gutter-md">
+                  <h3 className="font-headline text-title-md text-on-surface">
                     {JUNCTION_LABELS[junctionId] ?? junctionId}
-                  </h2>
+                  </h3>
                   {!dirty && state === 'idle' && (
-                    <span className="text-[10px] text-slate-500 uppercase tracking-wide">
+                    <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wide">
                       No unsaved changes
                     </span>
                   )}
@@ -131,18 +133,21 @@ export default function SettingsPage() {
 
                 <div className="space-y-3">
                   <ThresholdField
+                    id={`${junctionId}-low`}
                     label="Low density threshold"
                     hint="Below this, density is LOW (veh/km)"
                     value={values.low_threshold}
                     onChange={(v) => handleChange(junctionId, 'low_threshold', v)}
                   />
                   <ThresholdField
+                    id={`${junctionId}-medium`}
                     label="Medium density threshold"
                     hint="Below this, density is MEDIUM; at/above is HIGH (veh/km)"
                     value={values.medium_threshold}
                     onChange={(v) => handleChange(junctionId, 'medium_threshold', v)}
                   />
                   <ThresholdField
+                    id={`${junctionId}-congestion`}
                     label="Congestion threshold"
                     hint="Density above this triggers a congestion alert (veh/km)"
                     value={values.congestion_threshold}
@@ -151,29 +156,29 @@ export default function SettingsPage() {
                 </div>
 
                 {error && (
-                  <div className="flex items-center gap-1.5 mt-3 text-[11px] text-danger-400">
-                    <AlertTriangle size={12} />
+                  <div className="flex items-center gap-1.5 mt-3 text-label-sm text-status-high-text">
+                    <AlertTriangle size={14} aria-hidden="true" />
                     {error}
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 mt-4">
+                <div className="flex items-center gap-gutter-sm mt-gutter-md">
                   <button
                     type="button"
                     disabled={!dirty || state === 'saving'}
                     onClick={() => handleSave(junctionId)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-primary-600/20 text-primary-300 border border-primary-500/30 hover:bg-primary-600/30 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-gutter-md rounded-DEFAULT font-label text-label-sm bg-primary/15 text-primary border border-primary/40 hover:bg-primary/25 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
-                    {state === 'saved' ? <CheckCircle size={13} /> : <Save size={13} />}
+                    {state === 'saved' ? <CheckCircle size={14} aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}
                     {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Save changes'}
                   </button>
                   <button
                     type="button"
                     disabled={!dirty}
                     onClick={() => handleReset(junctionId)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-gutter-md rounded-DEFAULT font-label text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
-                    <RotateCcw size={13} />
+                    <RotateCcw size={14} aria-hidden="true" />
                     Reset
                   </button>
                 </div>
@@ -186,11 +191,13 @@ export default function SettingsPage() {
 }
 
 function ThresholdField({
+  id,
   label,
   hint,
   value,
   onChange,
 }: {
+  id: string;
   label: string;
   hint: string;
   value: number;
@@ -198,16 +205,17 @@ function ThresholdField({
 }) {
   return (
     <div>
-      <label className="block text-xs font-medium text-slate-300 mb-1">{label}</label>
+      <label htmlFor={id} className="block font-label text-label-sm text-on-surface mb-1">{label}</label>
       <input
+        id={id}
         type="number"
         step="0.1"
         min="0"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 rounded-lg bg-white/[0.03] border border-white/8 text-sm text-white focus:outline-none focus:border-primary-500/50 focus:bg-white/[0.05] transition-colors"
+        className="w-full min-h-[44px] px-3 py-2 rounded-DEFAULT bg-surface-container-low/80 border border-outline-variant text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
       />
-      <p className="text-[10px] text-slate-500 mt-1">{hint}</p>
+      <p className="font-body text-label-sm text-on-surface-variant mt-1">{hint}</p>
     </div>
   );
 }
