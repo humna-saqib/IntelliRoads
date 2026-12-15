@@ -1,16 +1,16 @@
 import {
   PieChart, Pie, Cell, Tooltip,
-  ResponsiveContainer, Legend,
+  ResponsiveContainer,
 } from 'recharts';
 import { useTraffic } from '../../context/TrafficContext';
 import Card from '../ui/Card';
 import { PieChart as PieIcon } from 'lucide-react';
 
 const VEHICLE_COLORS = {
-  car:        '#06b6d4',
-  motorcycle: '#8b5cf6',
-  bus:        '#f59e0b',
-  emergency:  '#ef4444',
+  car:        '#34D399',
+  motorcycle: '#6EE7B7',
+  bus:        '#F59E0B',
+  emergency:  '#EF4444',
 };
 
 const VEHICLE_LABELS: Record<string, string> = {
@@ -24,10 +24,10 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
   if (!active || !payload?.length) return null;
   const { name, value, payload: inner } = payload[0];
   return (
-    <div className="glass-card rounded-xl p-2.5 border border-white/10 shadow-xl text-xs">
-      <p className="font-semibold text-white">{VEHICLE_LABELS[name] ?? name}</p>
-      <p className="text-slate-300">{value} vehicles</p>
-      <p className="text-slate-400">{inner.pct?.toFixed(1)}%</p>
+    <div className="bg-surface-container/90 backdrop-blur-xl glass-card rounded-md p-2.5 border border-on-surface/15 text-label-sm">
+      <p className="font-semibold text-on-surface">{VEHICLE_LABELS[name] ?? name}</p>
+      <p className="text-on-surface font-mono tabular-nums">{value} vehicles</p>
+      <p className="text-on-surface-variant tabular-nums">{inner.pct?.toFixed(1)}%</p>
     </div>
   );
 }
@@ -35,8 +35,8 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
 function CenterLabel({ total }: { total: number }) {
   return (
     <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
-      <tspan x="50%" dy="-8" fontSize="24" fontWeight="bold" fill="white">{total}</tspan>
-      <tspan x="50%" dy="18" fontSize="11" fill="#64748b">vehicles</tspan>
+      <tspan x="50%" dy="-8" fontSize="24" fontWeight="bold" fill="#F4F4F5">{total}</tspan>
+      <tspan x="50%" dy="18" fontSize="12" fill="#A1A1AA">vehicles</tspan>
     </text>
   );
 }
@@ -57,7 +57,7 @@ export default function VehicleClassChart() {
     <Card
       title="Vehicle Classification"
       subtitle="Real-time type distribution"
-      icon={<PieIcon size={16} />}
+      icon={<PieIcon size={18} />}
       gradient
     >
       <div className="h-56">
@@ -67,7 +67,7 @@ export default function VehicleClassChart() {
               {entries.map((k) => (
                 <radialGradient key={k} id={`grad-${k}`} cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stopColor={VEHICLE_COLORS[k]} stopOpacity={1} />
-                  <stop offset="100%" stopColor={VEHICLE_COLORS[k]} stopOpacity={0.6} />
+                  <stop offset="100%" stopColor={VEHICLE_COLORS[k]} stopOpacity={0.65} />
                 </radialGradient>
               ))}
             </defs>
@@ -101,19 +101,19 @@ export default function VehicleClassChart() {
       </div>
 
       {/* Custom legend */}
-      <div className="grid grid-cols-2 gap-2 mt-1">
+      <div className="grid grid-cols-2 gap-gutter-sm mt-2">
         {entries.map((k) => {
           const count = classification?.[k] ?? 0;
           const pct   = total > 0 ? (count / total * 100).toFixed(1) : '0.0';
           return (
-            <div key={k} className="flex items-center gap-2 text-xs">
-              <div
+            <div key={k} className="flex items-center gap-2 text-label-sm">
+              <span
                 className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
                 style={{ background: VEHICLE_COLORS[k] }}
               />
-              <span className="text-slate-400 capitalize">{k}</span>
-              <span className="ml-auto text-white font-medium">{count}</span>
-              <span className="text-slate-600">({pct}%)</span>
+              <span className="text-on-surface-variant capitalize">{k}</span>
+              <span className="ml-auto text-on-surface font-semibold tabular-nums">{count}</span>
+              <span className="text-on-surface-variant tabular-nums">({pct}%)</span>
             </div>
           );
         })}

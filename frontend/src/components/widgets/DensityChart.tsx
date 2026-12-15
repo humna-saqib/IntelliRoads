@@ -16,35 +16,29 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Toolti
   const d = payload[0].payload as unknown as LaneDensity & { fill: string };
 
   const levelColor =
-    d.level === 'HIGH'   ? 'text-danger-400'  :
-    d.level === 'MEDIUM' ? 'text-warning-400' :
-    'text-success-400';
+    d.level === 'HIGH'   ? 'text-status-high-text'   :
+    d.level === 'MEDIUM' ? 'text-status-medium-text' :
+    'text-status-low-text';
 
   return (
-    <div className="glass-card rounded-xl p-3 border border-white/10 shadow-xl text-xs min-w-[140px]">
-      <p className="font-semibold text-white mb-1.5">{d.lane_id}</p>
+    <div className="bg-surface-container/90 backdrop-blur-xl glass-card rounded-md p-3 border border-on-surface/15 text-label-sm min-w-[150px]">
+      <p className="font-semibold text-on-surface mb-1.5">{d.lane_id}</p>
       <div className="space-y-1">
         <div className="flex justify-between gap-4">
-          <span className="text-slate-400">Density</span>
-          <span className="text-white font-mono">{d.density?.toFixed(2)} veh/km</span>
+          <span className="text-on-surface-variant">Density</span>
+          <span className="text-on-surface font-mono tabular-nums">{d.density?.toFixed(2)} veh/km</span>
         </div>
         <div className="flex justify-between gap-4">
-          <span className="text-slate-400">Vehicles</span>
-          <span className="text-white font-mono">{d.vehicle_count}</span>
+          <span className="text-on-surface-variant">Vehicles</span>
+          <span className="text-on-surface font-mono tabular-nums">{d.vehicle_count}</span>
         </div>
         <div className="flex justify-between gap-4">
-          <span className="text-slate-400">Level</span>
+          <span className="text-on-surface-variant">Level</span>
           <span className={`font-semibold ${levelColor}`}>{d.level}</span>
         </div>
       </div>
     </div>
   );
-}
-
-function getBarColor(density: number): string {
-  if (density > 40) return '#ef4444'; // danger
-  if (density > 20) return '#f59e0b'; // warning
-  return '#22c55e';                   // success
 }
 
 export default function DensityChart() {
@@ -55,7 +49,7 @@ export default function DensityChart() {
     <Card
       title="Lane Traffic Density"
       subtitle="Vehicles per kilometre by lane"
-      icon={<Activity size={16} />}
+      icon={<Activity size={18} />}
       gradient
     >
       <div className="h-56">
@@ -63,37 +57,37 @@ export default function DensityChart() {
           <BarChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
             <defs>
               <linearGradient id="barGreenGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#22c55e" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="#15803d" stopOpacity={0.7} />
+                <stop offset="0%" stopColor="#34D399" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#134E3A" stopOpacity={0.8} />
               </linearGradient>
               <linearGradient id="barAmberGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="#b45309" stopOpacity={0.7} />
+                <stop offset="0%" stopColor="#FBBF24" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#D97706" stopOpacity={0.8} />
               </linearGradient>
               <linearGradient id="barRedGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ef4444" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="#991b1b" stopOpacity={0.7} />
+                <stop offset="0%" stopColor="#F87171" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#DC2626" stopOpacity={0.8} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
             <XAxis
               dataKey="lane_id"
-              tick={{ fill: '#64748b', fontSize: 11 }}
-              axisLine={false}
+              tick={{ fill: '#A1A1AA', fontSize: 12 }}
+              axisLine={{ stroke: '#3F3F46' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: '#64748b', fontSize: 11 }}
-              axisLine={false}
+              tick={{ fill: '#A1A1AA', fontSize: 12 }}
+              axisLine={{ stroke: '#3F3F46' }}
               tickLine={false}
-              label={{ value: 'veh/km', angle: -90, position: 'insideLeft', fill: '#475569', fontSize: 10 }}
+              label={{ value: 'veh/km', angle: -90, position: 'insideLeft', fill: '#A1A1AA', fontSize: 12 }}
             />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-            <ReferenceLine y={20} stroke="#f59e0b" strokeDasharray="4 4" strokeOpacity={0.6}
-              label={{ value: 'MED', position: 'right', fill: '#f59e0b', fontSize: 9 }} />
-            <ReferenceLine y={40} stroke="#ef4444" strokeDasharray="4 4" strokeOpacity={0.6}
-              label={{ value: 'HIGH', position: 'right', fill: '#ef4444', fontSize: 9 }} />
-            <Bar dataKey="density" radius={[4, 4, 0, 0]} isAnimationActive animationDuration={800}>
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(244, 244, 245, 0.05)' }} />
+            <ReferenceLine y={20} stroke="#F59E0B" strokeDasharray="4 4" strokeOpacity={0.7}
+              label={{ value: 'MED', position: 'right', fill: '#FBBF24', fontSize: 12 }} />
+            <ReferenceLine y={40} stroke="#EF4444" strokeDasharray="4 4" strokeOpacity={0.7}
+              label={{ value: 'HIGH', position: 'right', fill: '#F87171', fontSize: 12 }} />
+            <Bar dataKey="density" radius={[6, 6, 0, 0]} isAnimationActive animationDuration={800}>
               {data.map((entry, idx) => (
                 <Cell
                   key={`cell-${idx}`}
@@ -112,10 +106,10 @@ export default function DensityChart() {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-6 mt-2 text-[10px] text-slate-500">
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-success-500" />LOW (&lt;20)</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-warning-500" />MEDIUM (20–40)</span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-danger-500" />HIGH (&gt;40)</span>
+      <div className="flex flex-wrap items-center justify-center gap-gutter-md mt-3 font-body text-label-sm text-on-surface-variant">
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-low" />LOW (&lt;20)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-medium" />MEDIUM (20–40)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-high" />HIGH (&gt;40)</span>
       </div>
     </Card>
   );

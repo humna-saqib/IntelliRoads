@@ -25,11 +25,9 @@ export default function CongestionAlerts() {
 
   const formatTime = (ts: any) => {
     if (!ts) return '';
-    // If it's a number (unix timestamp)
     if (typeof ts === 'number') {
       return new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
-    // If it is already a string
     try {
       const date = new Date(ts);
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -54,21 +52,21 @@ export default function CongestionAlerts() {
     <Card
       title="Congestion Alerts"
       subtitle="Real-time traffic bottleneck warnings"
-      icon={<AlertTriangle className="h-5 w-5 text-red-500" />}
+      icon={<AlertTriangle size={18} className="text-status-high-text" />}
     >
-      <div className="flex items-center justify-between mb-4">
-        <span className="text-sm text-slate-400">Status</span>
+      <div className="flex items-center justify-between mb-gutter-sm">
+        <span className="font-body text-label-sm text-on-surface-variant">Status</span>
         <Badge
           label={`${activeEvents.length} Active`}
           variant={activeEvents.length > 0 ? 'danger' : 'success'}
         />
       </div>
 
-      <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+      <div className="space-y-gutter-sm max-h-[300px] overflow-y-auto pr-1">
         {events.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-slate-500">
-            <CheckCircle className="h-8 w-8 text-green-500 mb-2" />
-            <p className="text-sm font-medium">All lanes clear</p>
+          <div className="flex flex-col items-center justify-center py-8 text-on-surface-variant">
+            <CheckCircle className="h-8 w-8 text-status-low mb-2" aria-hidden="true" />
+            <p className="font-body text-body-md text-on-surface">All lanes clear</p>
           </div>
         ) : (
           events.map((event, index) => {
@@ -80,27 +78,27 @@ export default function CongestionAlerts() {
             return (
               <div
                 key={`${eventKey}-${index}`}
-                className={`p-3 rounded-lg border bg-slate-900/40 transition-all ${
+                className={`p-gutter-sm rounded-DEFAULT border transition-colors duration-state-change ${
                   isActive
-                    ? 'border-red-500/40 border-l-4 border-l-red-500 animate-pulse-slow'
-                    : 'border-slate-800 opacity-60'
+                    ? 'bg-status-high/10 border-status-high/40 border-l-4 border-l-status-high animate-pulse-slow'
+                    : 'bg-surface-container-high/55 border-on-surface/10 opacity-85'
                 }`}
               >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="font-semibold text-sm text-slate-200">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="font-label text-label-sm text-on-surface">
                       {getJunctionName(event.intersection_id)}
                       {event.direction && (
-                        <span className="ml-2 text-[10px] font-semibold text-amber-400 align-middle">
+                        <span className="ml-2 font-label text-label-sm text-status-medium-text align-middle">
                           {event.direction} approach
                         </span>
                       )}
                     </h4>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Density: <span className="font-semibold text-slate-300">{event.density_value} veh/km</span> (Threshold: {event.threshold})
+                    <p className="font-body text-label-sm text-on-surface-variant tabular-nums mt-0.5">
+                      Density: <span className="font-semibold text-on-surface">{event.density_value} veh/km</span> (Threshold: {event.threshold})
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-1.5">
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
                     <Badge
                       label={isActive ? 'CONGESTED' : 'RESOLVED'}
                       variant={isActive ? 'danger' : 'success'}
@@ -108,19 +106,20 @@ export default function CongestionAlerts() {
                     />
                     {isActive && (
                       <button
+                        type="button"
                         onClick={() => handleResolve(event.id || event.intersection_id)}
                         disabled={isResolving}
-                        className="inline-flex items-center gap-1 text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium px-2 py-0.5 rounded border border-white/10 transition-colors disabled:opacity-50"
+                        className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-DEFAULT bg-surface-container/75 hover:bg-surface-container-highest text-on-surface font-label text-label-sm border border-on-surface/15 transition-colors disabled:opacity-50"
                         title="Manually override and resolve alert"
                       >
-                        <Check size={10} className="text-emerald-400" />
+                        <Check size={12} className="text-primary" aria-hidden="true" />
                         {isResolving ? 'Resolving...' : 'Mark Resolved'}
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1 mt-2 text-[10px] text-slate-500">
-                  <Clock className="h-3 w-3" />
+                <div className="flex items-center gap-1.5 mt-2 font-body text-label-sm text-on-surface-variant">
+                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Detected: {formatTime(event.timestamp)}</span>
                   {(event.resolved_at || isManuallyCleared) && (
                     <>
@@ -137,4 +136,3 @@ export default function CongestionAlerts() {
     </Card>
   );
 }
-

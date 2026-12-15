@@ -27,7 +27,6 @@ export default function SpeedDistribution() {
     if (!kpis) return;
 
     setHistory((prev) => {
-      // Avoid duplicate points for the same simulation second
       if (prev.length > 0 && prev[prev.length - 1].simTime === kpis.simulation_time) {
         return prev;
       }
@@ -40,7 +39,6 @@ export default function SpeedDistribution() {
       };
 
       const updated = [...prev, newPoint];
-      // Keep only last 30 readings
       if (updated.length > 30) {
         return updated.slice(updated.length - 30);
       }
@@ -52,56 +50,55 @@ export default function SpeedDistribution() {
     <Card
       title="Vehicle Speed Timeline"
       subtitle="Rolling average speed of active vehicles"
-      icon={<Activity className="h-5 w-5 text-emerald-500" />}
+      icon={<Activity size={18} />}
     >
-      <div className="h-[250px] w-full mt-4">
+      <div className="h-[250px] w-full mt-2">
         {history.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+          <div className="flex items-center justify-center h-full text-on-surface-variant text-body-md">
             Waiting for simulation data...
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={history} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <AreaChart data={history} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
               <defs>
                 <linearGradient id="speedGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#34D399" stopOpacity={0.45} />
+                  <stop offset="95%" stopColor="#34D399" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.15} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
               <XAxis
                 dataKey="timeLabel"
-                stroke="#64748b"
-                fontSize={10}
+                stroke="#A1A1AA"
+                fontSize={12}
                 tickLine={false}
-                axisLine={false}
+                axisLine={{ stroke: '#3F3F46' }}
               />
               <YAxis
-                stroke="#64748b"
-                fontSize={10}
+                stroke="#A1A1AA"
+                fontSize={12}
                 tickLine={false}
-                axisLine={false}
+                axisLine={{ stroke: '#3F3F46' }}
                 domain={[0, 'auto']}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: '6px',
-                  color: '#f8fafc',
-                  fontSize: '11px',
+                  backgroundColor: 'rgba(28, 31, 35, 0.92)',
+                  border: '1px solid rgba(244, 244, 245, 0.15)',
+                  borderRadius: '12px',
+                  color: '#F4F4F5',
+                  fontSize: '12px',
                 }}
-                labelClassName="font-bold"
+                labelClassName="font-semibold"
               />
-              {/* Reference line at 2 m/s for congestion indicator */}
               <ReferenceLine
                 y={2}
-                stroke="#ef4444"
+                stroke="#EF4444"
                 strokeDasharray="3 3"
                 label={{
                   value: 'Congestion Threshold (2 m/s)',
-                  fill: '#ef4444',
-                  fontSize: 8,
+                  fill: '#F87171',
+                  fontSize: 12,
                   position: 'top',
                 }}
               />
@@ -109,7 +106,7 @@ export default function SpeedDistribution() {
                 type="monotone"
                 dataKey="speed"
                 name="Avg Speed (m/s)"
-                stroke="#10b981"
+                stroke="#34D399"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#speedGlow)"

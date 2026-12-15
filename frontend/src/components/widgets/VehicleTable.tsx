@@ -20,9 +20,9 @@ function speedBadge(speed: number) {
 }
 
 function speedColor(speed: number): string {
-  if (speed < 2)  return 'text-danger-400';
-  if (speed < 8)  return 'text-warning-400';
-  return 'text-success-400';
+  if (speed < 2)  return 'text-status-high-text';
+  if (speed < 8)  return 'text-status-medium-text';
+  return 'text-status-low-text';
 }
 
 export default function VehicleTable() {
@@ -33,17 +33,17 @@ export default function VehicleTable() {
     <Card
       title="Live Vehicle Feed"
       subtitle={`Showing ${rows.length} of ${vehicles.length} tracked vehicles`}
-      icon={<Table size={16} />}
+      icon={<Table size={18} />}
       gradient
     >
       <div className="overflow-x-auto -mx-1">
-        <table className="w-full text-sm">
+        <table className="w-full text-body-md">
           <thead>
-            <tr className="border-b border-white/8">
+            <tr className="border-b border-on-surface/15">
               {['ID', 'Type', 'Speed', 'Lane', 'Road', 'Status'].map((h) => (
                 <th
                   key={h}
-                  className="px-3 py-2 text-left text-[10px] text-slate-500 uppercase tracking-widest font-semibold"
+                  className="px-3 py-2.5 text-left text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold"
                 >
                   {h}
                 </th>
@@ -53,7 +53,7 @@ export default function VehicleTable() {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-10 text-slate-600 text-sm">
+                <td colSpan={6} className="text-center py-10 text-on-surface-variant text-body-md">
                   No vehicle data available
                 </td>
               </tr>
@@ -64,29 +64,29 @@ export default function VehicleTable() {
                   <tr
                     key={v.vehicle_id}
                     className={clsx(
-                      'border-b border-white/4 transition-colors hover:bg-white/3 animate-fade-in',
-                      i % 2 === 0 ? 'bg-white/1' : '',
+                      'border-b border-on-surface/10 transition-colors hover:bg-on-surface/5 animate-fade-in',
+                      i % 2 === 0 ? 'bg-surface-container-high/25' : '',
                     )}
                     style={{ animationDelay: `${i * 30}ms` }}
                   >
                     <td className="px-3 py-2.5">
-                      <span className="font-mono text-xs text-slate-400">{v.vehicle_id.slice(0, 8)}…</span>
+                      <span className="font-mono text-label-sm text-on-surface-variant">{v.vehicle_id.slice(0, 8)}…</span>
                     </td>
-                    <td className="px-3 py-2.5">
-                      <span className="text-base mr-1.5">{TYPE_EMOJI[v.vehicle_type]}</span>
-                      <span className="text-xs text-slate-300 capitalize">{v.vehicle_type}</span>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <span className="text-base mr-1.5" aria-hidden="true">{TYPE_EMOJI[v.vehicle_type]}</span>
+                      <span className="text-label-sm text-on-surface capitalize">{v.vehicle_type}</span>
                     </td>
-                    <td className="px-3 py-2.5">
-                      <span className={clsx('font-mono font-semibold text-sm', speedColor(v.speed))}>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <span className={clsx('font-mono font-semibold text-body-md tabular-nums', speedColor(v.speed))}>
                         {v.speed.toFixed(1)}
                       </span>
-                      <span className="text-[10px] text-slate-600 ml-1">m/s</span>
+                      <span className="text-label-sm text-on-surface-variant ml-1">m/s</span>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="text-xs text-slate-300 font-mono">{v.lane_id}</span>
+                      <span className="text-label-sm text-on-surface font-mono">{v.lane_id}</span>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="text-xs text-slate-400">{v.road_id}</span>
+                      <span className="text-label-sm text-on-surface-variant">{v.road_id}</span>
                     </td>
                     <td className="px-3 py-2.5">
                       <Badge label={label} variant={variant} size="sm" />

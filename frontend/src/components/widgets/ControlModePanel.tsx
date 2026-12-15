@@ -65,10 +65,10 @@ export default function ControlModePanel() {
     <Card
       title="Signal Control Mode"
       subtitle="Active traffic signal controller"
-      icon={<Cpu size={16} />}
+      icon={<Cpu size={18} />}
     >
-      <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-col gap-gutter-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
           {MODES.map((m) => {
             const active = mode === m.value;
             return (
@@ -77,51 +77,52 @@ export default function ControlModePanel() {
                 type="button"
                 disabled={switching || mode === null}
                 onClick={() => handleSwitch(m.value)}
+                aria-pressed={active}
                 className={clsx(
-                  'relative flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all duration-200',
-                  'disabled:cursor-not-allowed disabled:opacity-60',
+                  'relative flex flex-col items-start gap-1 min-h-[44px] rounded-md border p-gutter-sm text-left transition-colors duration-state-change',
+                  'disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer',
                   active
-                    ? 'border-primary-500/50 bg-primary-600/15 shadow-[0_0_16px_rgba(59,130,246,0.15)]'
-                    : 'border-white/8 bg-white/[0.02] hover:bg-white/[0.05]',
+                    ? 'bg-primary/15 border-primary/50'
+                    : 'bg-surface-container-high/55 border-on-surface/10 hover:border-primary/40',
                 )}
               >
-                <div className="flex items-center gap-1.5">
-                  <span className={clsx(active ? 'text-primary-400' : 'text-slate-400')}>
+                <div className="flex items-center gap-1.5 w-full">
+                  <span className={clsx(active ? 'text-primary' : 'text-on-surface-variant')} aria-hidden="true">
                     {m.icon}
                   </span>
-                  <span className={clsx('text-xs font-semibold', active ? 'text-white' : 'text-slate-300')}>
+                  <span className={clsx('font-label text-label-lg', active ? 'text-primary' : 'text-on-surface')}>
                     {m.label}
                   </span>
                   {active && (
-                    <span className="ml-auto flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-primary-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary-400 animate-pulse" />
+                    <span className="ml-auto inline-flex items-center gap-1 font-label text-label-sm uppercase text-primary">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true" />
                       Active
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-slate-500">{m.description}</p>
+                <span className="font-body text-label-sm text-on-surface-variant block mt-0.5">{m.description}</span>
               </button>
             );
           })}
         </div>
 
         {switching && (
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <Loader2 size={12} className="animate-spin" />
+          <div className="flex items-center gap-1.5 font-body text-label-sm text-on-surface-variant">
+            <Loader2 size={14} className="animate-spin text-primary" aria-hidden="true" />
             Switching controller mode…
           </div>
         )}
 
         {error && (
-          <div className="flex items-center gap-1.5 text-[11px] text-danger-400">
-            <AlertTriangle size={12} />
+          <div className="flex items-center gap-1.5 font-body text-label-sm text-status-high-text">
+            <AlertTriangle size={14} aria-hidden="true" />
             {error}
           </div>
         )}
 
         {mode === null && !error && (
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Loader2 size={12} className="animate-spin" />
+          <div className="flex items-center gap-1.5 font-body text-label-sm text-on-surface-variant">
+            <Loader2 size={14} className="animate-spin text-primary" aria-hidden="true" />
             Loading current mode…
           </div>
         )}
