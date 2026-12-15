@@ -11,23 +11,23 @@ interface BadgeProps {
 }
 
 const variantStyles: Record<Variant, string> = {
-  success: 'bg-success-500/20 text-success-400 border border-success-500/30 shadow-[0_0_8px_rgba(34,197,94,0.3)]',
-  warning: 'bg-warning-500/20 text-warning-400 border border-warning-500/30 shadow-[0_0_8px_rgba(245,158,11,0.3)]',
-  danger:  'bg-danger-500/20  text-danger-400  border border-danger-500/30  shadow-[0_0_8px_rgba(239,68,68,0.3)]',
-  info:    'bg-accent-500/20  text-accent-400  border border-accent-500/30  shadow-[0_0_8px_rgba(6,182,212,0.3)]',
-  neutral: 'bg-surface-600/40 text-slate-300   border border-white/10',
+  success: 'bg-status-low/20 text-status-low-text border border-status-low/35',
+  warning: 'bg-status-medium/20 text-status-medium-text border border-status-medium/35',
+  danger:  'bg-status-high/20 text-status-high-text border border-status-high/35',
+  info:    'bg-primary/15 text-primary border border-primary/35',
+  neutral: 'bg-surface-container-high/70 text-on-surface-variant border border-on-surface/15',
 };
 
 const sizeStyles: Record<Size, string> = {
-  sm: 'px-1.5 py-0.5 text-[10px] font-semibold',
-  md: 'px-2.5 py-1   text-xs     font-semibold',
+  sm: 'px-2 py-0.5 text-label-sm font-label',
+  md: 'px-2.5 py-0.5 text-label-sm font-label',
 };
 
 export default function Badge({ label, variant = 'neutral', size = 'md', pulse = false }: BadgeProps) {
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1 rounded-full tracking-wide uppercase',
+        'inline-flex items-center gap-1 rounded-full tracking-wide uppercase whitespace-nowrap',
         variantStyles[variant],
         sizeStyles[size],
         pulse && 'animate-pulse',

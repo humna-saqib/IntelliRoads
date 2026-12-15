@@ -35,22 +35,35 @@ export default function App() {
   return (
     <TrafficProvider>
       <Router>
-        <div className="flex h-screen bg-[#08080a] text-slate-100 overflow-hidden font-sans">
+        <div className="relative flex h-screen bg-background text-on-background overflow-hidden font-body">
+          {/* Full-screen natural satellite terrain background with subtle 20% dim overlay */}
+          <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+            <img
+              src="/map-bg.jpg"
+              alt=""
+              className="w-full h-full object-cover object-center brightness-105 contrast-105"
+            />
+            <div className="absolute inset-0 bg-background/20" />
+          </div>
+
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-DEFAULT focus:bg-surface-container focus:px-4 focus:py-2 focus:text-label-lg focus:text-primary focus:border focus:border-primary/40"
+          >
+            Skip to content
+          </a>
+
           {/* Sidebar Navigation */}
           <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
           {/* Main Panel */}
-          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+          <div className="relative z-10 flex flex-col flex-1 min-w-0 overflow-hidden">
             {/* Header / Control Bar */}
             <Header onMenuClick={() => setSidebarOpen(true)} onLogout={handleLogout} />
 
             {/* Scrollable Page Body */}
-            <main className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#08080a] relative">
-              {/* background ambient glow blobs */}
-              <div className="absolute top-[-10%] left-[-10%] w-[50%] aspect-square rounded-full bg-slate-900/5 blur-[120px] pointer-events-none" />
-              <div className="absolute bottom-[-10%] right-[-10%] w-[55%] aspect-square rounded-full bg-slate-900/5 blur-[130px] pointer-events-none" />
-
-              <div className="max-w-7xl mx-auto relative z-10">
+            <main id="main-content" className="flex-1 overflow-y-auto p-gutter-md lg:p-gutter-lg relative">
+              <div className="max-w-[1320px] mx-auto relative z-10">
                 <Routes>
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/map" element={<MapPage />} />

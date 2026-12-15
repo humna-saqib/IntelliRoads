@@ -11,44 +11,36 @@ interface CardProps {
   action?:    React.ReactNode;
 }
 
-export default function Card({ title, subtitle, children, className, icon, gradient = false, action }: CardProps) {
+export default function Card({ title, subtitle, children, className, icon, gradient: _gradient = false, action }: CardProps) {
   return (
     <div
       className={clsx(
-        'relative rounded-2xl border border-white/8 backdrop-blur-sm',
-        'bg-gradient-to-br from-slate-900/80 to-slate-800/60',
-        'shadow-card hover:shadow-card-hover transition-shadow duration-300',
-        gradient && 'before:absolute before:inset-0 before:rounded-2xl before:p-px before:bg-gradient-to-br before:from-primary-600/40 before:via-transparent before:to-accent-500/40 before:-z-10',
+        'relative bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg transition-colors duration-state-change',
         className,
       )}
     >
-      {/* Optional gradient top border */}
-      {gradient && (
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary-500/60 to-transparent rounded-t-2xl" />
-      )}
-
       {(title || icon || action) && (
-        <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-lg pt-gutter-lg pb-gutter-sm">
+          <div className="flex items-center gap-gutter-sm min-w-0">
             {icon && (
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600/20 text-primary-400">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary shrink-0">
                 {icon}
-              </div>
+              </span>
             )}
-            <div>
+            <div className="min-w-0">
               {title && (
-                <h3 className="text-sm font-semibold text-white tracking-wide">{title}</h3>
+                <h2 className="font-headline text-title-md text-on-surface truncate">{title}</h2>
               )}
               {subtitle && (
-                <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+                <p className="font-body text-label-sm text-on-surface-variant mt-0.5">{subtitle}</p>
               )}
             </div>
           </div>
-          {action && <div>{action}</div>}
+          {action && <div className="shrink-0">{action}</div>}
         </div>
       )}
 
-      <div className={clsx((title || icon) && 'px-5 pb-5 pt-2', !title && !icon && 'p-5')}>
+      <div className={clsx((title || icon || action) ? 'px-gutter-lg pb-gutter-lg pt-gutter-sm' : 'p-gutter-lg')}>
         {children}
       </div>
     </div>

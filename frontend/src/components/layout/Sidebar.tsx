@@ -5,12 +5,12 @@ import StatusIndicator from '../ui/StatusIndicator';
 import clsx from 'clsx';
 
 const navItems = [
-  { to: '/',          label: 'Dashboard',    icon: LayoutDashboard },
-  { to: '/map',       label: 'Traffic Map',  icon: Map             },
-  { to: '/analytics', label: 'Analytics',    icon: BarChart3       },
-  { to: '/alerts',    label: 'Alert History',icon: ShieldAlert     },
-  { to: '/reports',   label: 'Reports',      icon: FileText        },
-  { to: '/settings',  label: 'Settings',     icon: Settings2       },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/map', label: 'Traffic Map', icon: Map },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/alerts', label: 'Alert History', icon: ShieldAlert },
+  { to: '/reports', label: 'Reports', icon: FileText },
+  { to: '/settings', label: 'Settings', icon: Settings2 },
 ];
 
 interface SidebarProps {
@@ -22,23 +22,23 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { connectionStatus, kpis } = useTraffic();
 
   const statusLabel =
-    connectionStatus === 'connected'    ? 'Live Feed'    :
-    connectionStatus === 'connecting'   ? 'Connecting…'  :
-    connectionStatus === 'disconnected' ? 'Offline'      :
-    'Error';
+    connectionStatus === 'connected' ? 'Live Feed' :
+      connectionStatus === 'connecting' ? 'Connecting…' :
+        connectionStatus === 'disconnected' ? 'Offline' :
+          'Error';
 
   const indicatorStatus =
-    connectionStatus === 'connected'    ? 'online'     :
-    connectionStatus === 'connecting'   ? 'connecting' :
-    connectionStatus === 'error'        ? 'warning'    :
-    'offline';
+    connectionStatus === 'connected' ? 'online' :
+      connectionStatus === 'connecting' ? 'connecting' :
+        connectionStatus === 'error' ? 'warning' :
+          'offline';
 
   return (
     <>
       {/* Mobile backdrop overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 lg:hidden"
+          className="fixed inset-0 bg-background/60 backdrop-blur-sm z-30 lg:hidden"
           onClick={onClose}
         />
       )}
@@ -46,106 +46,118 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {/* Sidebar panel */}
       <aside
         className={clsx(
-          'fixed top-0 left-0 h-full z-40 flex flex-col w-64 flex-shrink-0',
-          'bg-slate-950/95 backdrop-blur-md border-r border-white/5',
+          'fixed top-0 left-0 h-full z-40 flex flex-col justify-between w-[230px] flex-shrink-0 p-gutter-md',
+          'bg-surface-container-low/55 backdrop-blur-xl border-r border-on-surface/15 glass-card',
           'transition-transform duration-300 ease-in-out',
           // Mobile: slide in/out; Desktop: always visible
-          'lg:relative lg:translate-x-0 lg:z-auto',
+          'lg:relative lg:translate-x-0 lg:z-20',
           isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        {/* Logo */}
-        <div className="flex items-center justify-between px-6 py-6 border-b border-white/5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-slate-800 to-zinc-900 border border-zinc-700/50 shadow-card">
-              <Zap size={20} className="text-accent-400" />
+        <div className="flex flex-col gap-gutter-lg overflow-y-auto">
+          {/* Logo */}
+          <div className="flex items-center justify-between px-2 pt-1">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary/15 border border-primary/40 text-primary shrink-0">
+                <Zap size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <span className="font-headline text-title-md text-on-surface block leading-tight">
+                  IntelliRoads
+                </span>
+                <span className="font-label text-label-sm text-on-surface-variant block">
+                  AI TRAFFIC CONTROL
+                </span>
+              </div>
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-white tracking-tight">IntelliRoads</h1>
-              <p className="text-[10px] text-slate-500 uppercase tracking-widest font-medium">AI Traffic Control</p>
-            </div>
+            {/* Close button — mobile only */}
+            <button
+              onClick={onClose}
+              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-DEFAULT text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10 transition-colors"
+              aria-label="Close sidebar"
+            >
+              <X size={18} />
+            </button>
           </div>
-          {/* Close button — mobile only */}
-          <button
-            onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="Close sidebar"
-          >
-            <X size={18} />
-          </button>
+
+          {/* Navigation */}
+          <nav aria-label="Sidebar navigation" className="flex flex-col gap-1">
+            {navItems.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex items-center justify-between min-h-[44px] px-gutter-md rounded-md font-label text-label-lg transition-colors duration-state-change',
+                    isActive
+                      ? 'bg-primary/15 border border-primary/35 text-primary'
+                      : 'border border-transparent text-on-surface-variant hover:bg-on-surface/10 hover:text-on-surface',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className="flex items-center gap-gutter-sm">
+                      <Icon size={18} aria-hidden="true" />
+                      {label}
+                    </span>
+                    {isActive && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 px-3 py-4 space-y-1">
-          {navItems.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200',
-                  isActive
-                    ? 'bg-white/5 text-white border border-white/10 shadow-[0_0_12px_rgba(255,255,255,0.03)]'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    size={18}
-                    className={clsx(isActive ? 'text-accent-400' : 'text-slate-500')}
-                  />
-                  {label}
-                  {isActive && (
-                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-accent-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]" />
-                  )}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-
-        {/* Stats summary */}
-        {kpis && (
-          <div className="mx-3 mb-3 rounded-xl bg-white/3 border border-white/5 p-3">
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest mb-2 font-medium">Live Stats</p>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="text-center">
-                <p className="text-xl font-bold text-white">{kpis.total_vehicles}</p>
-                <p className="text-[10px] text-slate-500">Vehicles</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xl font-bold text-warning-400">{kpis.active_alerts}</p>
-                <p className="text-[10px] text-slate-500">Alerts</p>
+        {/* Bottom Live Stats & Connection status */}
+        <div className="flex flex-col gap-gutter-md pt-gutter-md">
+          {kpis && (
+            <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-md p-gutter-md">
+              <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider block mb-2">
+                LIVE STATS
+              </span>
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <div>
+                  <span className="font-headline text-headline-md text-on-surface tabular-nums block">
+                    {kpis.total_vehicles}
+                  </span>
+                  <span className="font-body text-label-sm text-on-surface-variant">Vehicles</span>
+                </div>
+                <div>
+                  <span className="font-headline text-headline-md text-status-medium-text tabular-nums block">
+                    {kpis.active_alerts}
+                  </span>
+                  <span className="font-body text-label-sm text-on-surface-variant">Alerts</span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* Connection status */}
-        <div className="border-t border-white/5 px-4 py-4">
-          <StatusIndicator status={indicatorStatus} label={statusLabel} size="sm" />
-          <p className="text-[10px] text-slate-600 mt-1.5 pl-5">
-            {connectionStatus === 'connected' ? 'WebSocket active' : 'Polling REST API'}
-          </p>
-          {kpis && (
-            <p
-              className={clsx(
-                'text-[10px] mt-2 pl-5 font-semibold uppercase tracking-widest',
-                kpis.data_source === 'LIVE' ? 'text-success-400' : 'text-amber-400',
-              )}
-              title={
-                kpis.data_source === 'LIVE'
-                  ? 'Data is coming from a connected SUMO/TraCI simulation.'
-                  : 'SUMO is not connected — showing synthetic mock data.'
-              }
-            >
-              {kpis.data_source === 'LIVE' ? '● Live SUMO Data' : '● Mock Data'}
-            </p>
           )}
+
+          <div className="px-1 flex flex-col gap-0.5">
+            <StatusIndicator status={indicatorStatus} label={statusLabel} size="sm" />
+            <span className="font-body text-label-sm text-on-surface-variant pl-5">
+              {connectionStatus === 'connected' ? 'WebSocket active' : 'Polling REST API'}
+            </span>
+            {kpis && (
+              <span
+                className={clsx(
+                  'font-label text-label-sm pl-5 mt-0.5',
+                  kpis.data_source === 'LIVE' ? 'text-primary' : 'text-status-medium-text',
+                )}
+                title={
+                  kpis.data_source === 'LIVE'
+                    ? 'Data is coming from a connected SUMO/TraCI simulation.'
+                    : 'SUMO is not connected — showing synthetic mock data.'
+                }
+              >
+                {kpis.data_source === 'LIVE' ? '• LIVE SUMO DATA' : '• MOCK DATA'}
+              </span>
+            )}
+          </div>
         </div>
       </aside>
     </>

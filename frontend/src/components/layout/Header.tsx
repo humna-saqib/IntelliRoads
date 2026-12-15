@@ -37,80 +37,83 @@ export default function Header({ onMenuClick, onLogout }: HeaderProps) {
   const title = PAGE_TITLES[location.pathname] ?? 'IntelliRoads';
 
   return (
-    <header className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-slate-950/80 backdrop-blur-md border-b border-white/5 z-10 min-w-0">
-      {/* Left: hamburger (mobile) + page title */}
-      <div className="flex items-center gap-3 min-w-0">
-        {/* Hamburger button — visible only on mobile/tablet */}
-        <button
-          onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
-          aria-label="Open sidebar"
-        >
-          <Menu size={20} />
-        </button>
+    <header className="bg-surface-container-low/50 backdrop-blur-xl border-b border-on-surface/15 px-gutter-md lg:px-gutter-lg py-gutter-sm z-10 min-w-0">
+      <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-gutter-md min-h-[48px]">
+        {/* Left: hamburger (mobile) + page title */}
+        <div className="flex items-center gap-gutter-sm min-w-0">
+          {/* Hamburger button — visible only on mobile/tablet */}
+          <button
+            onClick={onMenuClick}
+            className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-DEFAULT text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10 transition-colors flex-shrink-0"
+            aria-label="Open sidebar"
+          >
+            <Menu size={20} />
+          </button>
 
-        <div className="min-w-0">
-          <h2 className="text-base sm:text-lg font-semibold text-white truncate">{title}</h2>
-          <p className="text-xs text-slate-500 hidden sm:block">IntelliRoads AI Traffic Control System</p>
+          <div className="min-w-0">
+            <h1 className="font-headline text-headline-md text-on-surface truncate">{title}</h1>
+            <p className="font-body text-label-sm text-on-surface-variant hidden sm:block">
+              IntelliRoads AI Traffic Control System
+            </p>
+          </div>
         </div>
-      </div>
 
-      {/* Right: status bar */}
-      <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-        {/* Loading indicator */}
-        {isLoading && (
-          <RefreshCw size={14} className="text-accent-400 animate-spin" />
-        )}
+        {/* Right: status bar */}
+        <div className="flex items-center gap-gutter-sm flex-shrink-0">
+          {/* Loading indicator */}
+          {isLoading && (
+            <RefreshCw size={15} className="text-primary animate-spin" aria-label="Refreshing data" />
+          )}
 
-        {/* Simulation time */}
-        {kpis && (
-          <div className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-white/5 border border-white/8">
-            <Clock size={13} className="text-accent-400" />
-            <span className="text-xs font-mono text-slate-300">
+          {/* Simulation time */}
+          {kpis && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-DEFAULT bg-surface-container/60 backdrop-blur-md border border-on-surface/15 font-label text-label-sm text-on-surface tabular-nums">
+              <Clock size={15} className="text-primary" aria-hidden="true" />
               {formatSimTime(kpis.simulation_time)}
             </span>
-          </div>
-        )}
-
-        {/* Last updated — hidden on small screens */}
-        <div className="text-xs text-slate-500 hidden md:block">
-          Updated {formatLastUpdated(lastUpdate)}
-        </div>
-
-        {/* WS status badge */}
-        <div
-          className={clsx(
-            'flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-lg border text-xs font-medium',
-            connectionStatus === 'connected'
-              ? 'bg-success-500/10 border-success-500/30 text-success-400'
-              : connectionStatus === 'connecting'
-              ? 'bg-accent-500/10 border-accent-500/30 text-accent-400'
-              : 'bg-danger-500/10  border-danger-500/30  text-danger-400',
           )}
-        >
-          {isConnected
-            ? <Wifi size={13} />
-            : <WifiOff size={13} />
-          }
-          <span className="hidden xs:inline">
-            {connectionStatus === 'connected'
-              ? 'Live'
-              : connectionStatus === 'connecting'
-              ? 'Connecting'
-              : 'Offline'}
+
+          {/* Last updated — hidden on small screens */}
+          <span className="font-body text-label-sm text-on-surface-variant px-1 hidden md:inline">
+            Updated {formatLastUpdated(lastUpdate)}
           </span>
-        </div>
-        {/* Logout Button */}
-        {onLogout && (
-          <button
-            onClick={onLogout}
-            title="Log Out"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-colors text-xs font-medium"
+
+          {/* WS status badge */}
+          <div
+            aria-live="polite"
+            aria-label={`Connection status: ${connectionStatus}`}
+            className={clsx(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-DEFAULT border font-label text-label-sm',
+              connectionStatus === 'connected'
+                ? 'bg-primary/15 border-primary/35 text-primary'
+                : connectionStatus === 'connecting'
+                ? 'bg-status-medium/15 border-status-medium/35 text-status-medium-text'
+                : 'bg-status-high/15 border-status-high/35 text-status-high-text',
+            )}
           >
-            <LogOut size={13} />
-            <span className="hidden sm:inline">Logout</span>
-          </button>
-        )}
+            {isConnected ? <Wifi size={15} aria-hidden="true" /> : <WifiOff size={15} aria-hidden="true" />}
+            <span className="hidden sm:inline">
+              {connectionStatus === 'connected'
+                ? 'Live'
+                : connectionStatus === 'connecting'
+                ? 'Connecting'
+                : 'Offline'}
+            </span>
+          </div>
+
+          {/* Logout Button */}
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              title="Log Out"
+              aria-label="Logout"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-gutter-md rounded-DEFAULT bg-surface-container/60 backdrop-blur-md border border-on-surface/15 text-status-high-text hover:bg-surface-container-high/70 transition-colors duration-state-change font-label text-label-sm cursor-pointer"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );
