@@ -1,28 +1,28 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Cpu, SlidersHorizontal, Loader2, AlertTriangle } from 'lucide-react';
 import clsx from 'clsx';
 import Card from '../ui/Card';
-import { fetchActiveModel, fetchControllerMode, setControllerMode, type ActiveModelInfo, type ControllerMode } from '../../services/api';
+import { fetchControllerMode, setControllerMode, type ControllerMode } from '../../services/api';
 
 const POLL_INTERVAL_MS = 5000;
 
-const MODES: { value: ControllerMode; label: string; description: string }[] = [
-  { value: 'RULE_BASED', label: 'Standard timing', description: 'Lights follow a fixed schedule based on preset queue thresholds.' },
-  { value: 'DQN', label: 'Smart AI', description: 'Adjusts the lights automatically based on live traffic every 5 seconds.' },
+const MODES: { value: ControllerMode; label: string; description: string; icon: React.ReactNode }[] = [
+  {
+    value: 'RULE_BASED',
+    label: 'Rule-Based',
+    description: 'Fixed-threshold signal logic',
+    icon: <SlidersHorizontal size={15} />,
+  },
+  {
+    value: 'DQN',
+    label: 'DQN (AI)',
+    description: 'Trained reinforcement-learning agent',
+    icon: <Cpu size={15} />,
+  },
 ];
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 text-xs">
-      <dt className="text-faint">{label}</dt>
-      <dd className="text-right font-mono tabular-nums text-muted">{children}</dd>
-    </div>
-  );
-}
 
 export default function ControlModePanel() {
   const [mode, setMode] = useState<ControllerMode | null>(null);
-  const [model, setModel] = useState<ActiveModelInfo | null>(null);
   const [switching, setSwitching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -33,13 +33,7 @@ export default function ControlModePanel() {
       setMode(res.mode);
       setError(null);
     } catch {
-      setError('Unable to reach the controller service.');
-      return;
-    }
-    try {
-      setModel(await fetchActiveModel());
-    } catch {
-      setModel(null); // older backends do not have /rl/model
+      setError('Unable to reach controller mode service.');
     }
   }, []);
 
@@ -60,63 +54,79 @@ export default function ControlModePanel() {
       const res = await setControllerMode(target);
       setMode(res.mode);
     } catch {
-      setError(`Could not switch to ${target === 'DQN' ? 'Smart AI' : 'Standard timing'} mode. Still running the previous mode.`);
+      setError(`Failed to switch to ${target === 'DQN' ? 'DQN' : 'Rule-Based'} mode. Still running previous mode.`);
       setMode(previousMode);
     } finally {
       setSwitching(false);
     }
   };
 
-  const active = MODES.find((m) => m.value === mode);
-
   return (
-    <Card title="Signal controller" subtitle="Choose what decides when lights change">
-      <div role="radiogroup" aria-label="Signal controller" className="grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1">
-        {MODES.map((m) => {
-          const selected = mode === m.value;
-          return (
-            <button
-              key={m.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={switching || mode === null}
-              onClick={() => handleSwitch(m.value)}
-              className={clsx(
-                'h-9 rounded-md text-[13px] font-medium transition-all disabled:cursor-not-allowed',
-                selected ? 'bg-surface text-brand shadow-sm' : 'text-muted hover:text-ink',
-              )}
-            >
-              {m.label}
-            </button>
-          );
-        })}
+    <Card
+      title="Signal Control Mode"
+      subtitle="Active traffic signal controller"
+      icon={<Cpu size={18} />}
+    >
+      <div className="flex flex-col gap-gutter-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          {MODES.map((m) => {
+            const active = mode === m.value;
+            return (
+              <button
+                key={m.value}
+                type="button"
+                disabled={switching || mode === null}
+                onClick={() => handleSwitch(m.value)}
+                aria-pressed={active}
+                className={clsx(
+                  'relative flex flex-col items-start gap-1 min-h-[44px] rounded-md border p-gutter-sm text-left transition-colors duration-state-change',
+                  'disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer',
+                  active
+                    ? 'bg-primary/15 border-primary/50'
+                    : 'bg-surface-container-high/55 border-on-surface/10 hover:border-primary/40',
+                )}
+              >
+                <div className="flex items-center gap-1.5 w-full">
+                  <span className={clsx(active ? 'text-primary' : 'text-on-surface-variant')} aria-hidden="true">
+                    {m.icon}
+                  </span>
+                  <span className={clsx('font-label text-label-lg', active ? 'text-primary' : 'text-on-surface')}>
+                    {m.label}
+                  </span>
+                  {active && (
+                    <span className="ml-auto inline-flex items-center gap-1 font-label text-label-sm uppercase text-primary">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true" />
+                      Active
+                    </span>
+                  )}
+                </div>
+                <span className="font-body text-label-sm text-on-surface-variant block mt-0.5">{m.description}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {switching && (
+          <div className="flex items-center gap-1.5 font-body text-label-sm text-on-surface-variant">
+            <Loader2 size={14} className="animate-spin text-primary" aria-hidden="true" />
+            Switching controller mode…
+          </div>
+        )}
+
+        {error && (
+          <div className="flex items-center gap-1.5 font-body text-label-sm text-status-high-text">
+            <AlertTriangle size={14} aria-hidden="true" />
+            {error}
+          </div>
+        )}
+
+        {mode === null && !error && (
+          <div className="flex items-center gap-1.5 font-body text-label-sm text-on-surface-variant">
+            <Loader2 size={14} className="animate-spin text-primary" aria-hidden="true" />
+            Loading current mode…
+          </div>
+        )}
       </div>
-
-      <p className="mt-3 min-h-[2.5rem] text-xs leading-relaxed text-muted">{active?.description ?? ' '}</p>
-
-      {mode === 'DQN' && model && (
-        <dl className="mt-3 space-y-1.5 border-t border-line pt-3">
-          {model.file ? (
-            <>
-              <Row label="Model">{model.obs_version}</Row>
-              <Row label="Checkpoint">episode {model.selected_episode}</Row>
-              <Row label="Inputs">{model.state_size} features</Row>
-              {model.stats && <Row label="Decisions made">{model.stats.decisions.toLocaleString()}</Row>}
-            </>
-          ) : (
-            <Row label="Model">legacy 5-feature demo</Row>
-          )}
-        </dl>
-      )}
-
-      {switching && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-faint">
-          <Loader2 size={12} className="animate-spin" />
-          Switching…
-        </p>
-      )}
-      {error && <p className="mt-3 text-xs text-bad">{error}</p>}
     </Card>
   );
 }

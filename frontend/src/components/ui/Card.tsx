@@ -1,31 +1,48 @@
-import type { ReactNode } from 'react';
+import React from 'react';
 import clsx from 'clsx';
 
 interface CardProps {
-  title?: string;
-  subtitle?: string;
-  action?: ReactNode;
-  children: ReactNode;
+  title?:     string;
+  subtitle?:  string;
+  children:   React.ReactNode;
   className?: string;
-  /** set to false for content that should touch the card edges (tables, lists) */
-  padded?: boolean;
+  icon?:      React.ReactNode;
+  gradient?:  boolean;
+  action?:    React.ReactNode;
 }
 
-/** A soft panel: surface fill, hairline border and a barely-there shadow. */
-export default function Card({ title, subtitle, action, children, className, padded = true }: CardProps) {
-  const hasHeader = Boolean(title || action);
+export default function Card({ title, subtitle, children, className, icon, gradient: _gradient = false, action }: CardProps) {
   return (
-    <section className={clsx('rounded-xl border border-line bg-surface shadow-card', className)}>
-      {hasHeader && (
-        <header className="flex items-start justify-between gap-3 px-5 pt-4">
-          <div className="min-w-0">
-            {title && <h3 className="text-sm font-semibold tracking-tight text-ink">{title}</h3>}
-            {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
-          </div>
-          {action && <div className="flex-shrink-0">{action}</div>}
-        </header>
+    <div
+      className={clsx(
+        'relative bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg transition-colors duration-state-change',
+        className,
       )}
-      <div className={clsx(padded ? (hasHeader ? 'px-5 pb-5 pt-4' : 'p-5') : hasHeader ? 'pt-3' : '')}>{children}</div>
-    </section>
+    >
+      {(title || icon || action) && (
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-lg pt-gutter-lg pb-gutter-sm">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            {icon && (
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary shrink-0">
+                {icon}
+              </span>
+            )}
+            <div className="min-w-0">
+              {title && (
+                <h2 className="font-headline text-title-md text-on-surface truncate">{title}</h2>
+              )}
+              {subtitle && (
+                <p className="font-body text-label-sm text-on-surface-variant mt-0.5">{subtitle}</p>
+              )}
+            </div>
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
+        </div>
+      )}
+
+      <div className={clsx((title || icon || action) ? 'px-gutter-lg pb-gutter-lg pt-gutter-sm' : 'p-gutter-lg')}>
+        {children}
+      </div>
+    </div>
   );
 }

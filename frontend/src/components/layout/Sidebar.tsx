@@ -1,16 +1,14 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Layers, Map, BarChart3, FileText, ShieldAlert, Settings2, X } from 'lucide-react';
+import { LayoutDashboard, Map, BarChart3, FileText, ShieldAlert, Settings2, Zap, X } from 'lucide-react';
 import { useTraffic } from '../../context/TrafficContext';
 import StatusIndicator from '../ui/StatusIndicator';
-import Logo from '../ui/Logo';
 import clsx from 'clsx';
 
 const navItems = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
-  { to: '/details', label: 'Detailed data', icon: Layers },
-  { to: '/map', label: 'Traffic map', icon: Map },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/map', label: 'Traffic Map', icon: Map },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/alerts', label: 'Past warnings', icon: ShieldAlert },
+  { to: '/alerts', label: 'Alert History', icon: ShieldAlert },
   { to: '/reports', label: 'Reports', icon: FileText },
   { to: '/settings', label: 'Settings', icon: Settings2 },
 ];
@@ -24,73 +22,142 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { connectionStatus, kpis } = useTraffic();
 
   const statusLabel =
-    connectionStatus === 'connected' ? 'Live feed' :
-    connectionStatus === 'connecting' ? 'Connecting' :
-    connectionStatus === 'disconnected' ? 'Offline' :
-    'Connection error';
+    connectionStatus === 'connected' ? 'Live Feed' :
+      connectionStatus === 'connecting' ? 'Connecting…' :
+        connectionStatus === 'disconnected' ? 'Offline' :
+          'Error';
 
-  const indicator =
+  const indicatorStatus =
     connectionStatus === 'connected' ? 'online' :
-    connectionStatus === 'connecting' ? 'connecting' :
-    connectionStatus === 'error' ? 'warning' :
-    'offline';
+      connectionStatus === 'connecting' ? 'connecting' :
+        connectionStatus === 'error' ? 'warning' :
+          'offline';
 
   return (
     <>
-      {isOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={onClose} aria-hidden="true" />}
+      {/* Mobile backdrop overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-background/60 backdrop-blur-sm z-30 lg:hidden"
+          onClick={onClose}
+        />
+      )}
 
+      {/* Sidebar panel */}
       <aside
         className={clsx(
-          'fixed left-0 top-0 z-40 flex h-full w-56 flex-shrink-0 flex-col border-r border-line bg-surface',
-          'transition-transform duration-200 ease-out',
-          'lg:relative lg:z-auto lg:translate-x-0',
+          'fixed top-0 left-0 h-full z-40 flex flex-col justify-between w-[230px] flex-shrink-0 p-gutter-md',
+          'bg-surface-container-low/55 backdrop-blur-xl border-r border-on-surface/15 glass-card',
+          'transition-transform duration-300 ease-in-out',
+          // Mobile: slide in/out; Desktop: always visible above background
+          'lg:relative lg:translate-x-0 lg:z-10',
           isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex h-14 items-center justify-between border-b border-line px-4">
-          <div className="flex items-center gap-2.5">
-            <Logo size={20} />
-            <span className="text-[15px] font-medium tracking-tight">IntelliRoads</span>
+        <div className="flex flex-col gap-gutter-lg overflow-y-auto">
+          {/* Logo */}
+          <div className="flex items-center justify-between px-2 pt-1">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary/15 border border-primary/40 text-primary shrink-0">
+                <Zap size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <span className="font-headline text-title-md text-on-surface block leading-tight">
+                  IntelliRoads
+                </span>
+                <span className="font-label text-label-sm text-on-surface-variant block">
+                  AI TRAFFIC CONTROL
+                </span>
+              </div>
+            </div>
+            {/* Close button — mobile only */}
+            <button
+              onClick={onClose}
+              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-DEFAULT text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10 transition-colors"
+              aria-label="Close sidebar"
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button onClick={onClose} className="btn btn-ghost btn-icon lg:hidden" aria-label="Close menu">
-            <X size={16} />
-          </button>
+
+          {/* Navigation */}
+          <nav aria-label="Sidebar navigation" className="flex flex-col gap-1">
+            {navItems.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex items-center justify-between min-h-[44px] px-gutter-md rounded-md font-label text-label-lg transition-colors duration-state-change',
+                    isActive
+                      ? 'bg-primary/15 border border-primary/35 text-primary'
+                      : 'border border-transparent text-on-surface-variant hover:bg-on-surface/10 hover:text-on-surface',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className="flex items-center gap-gutter-sm">
+                      <Icon size={18} aria-hidden="true" />
+                      {label}
+                    </span>
+                    {isActive && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Main">
-          {navItems.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                clsx(
-                  'flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-[13px] transition-colors',
-                  isActive ? 'bg-brand/10 font-medium text-brand' : 'text-muted hover:bg-subtle hover:text-ink',
-                )
-              }
-            >
-              <Icon size={16} strokeWidth={1.75} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="space-y-1 border-t border-line px-4 py-3">
-          <StatusIndicator status={indicator} label={statusLabel} size="sm" />
+        {/* Bottom Live Stats & Connection status */}
+        <div className="flex flex-col gap-gutter-md pt-gutter-md">
           {kpis && (
-            <p
-              className="pl-3.5 text-2xs text-faint"
-              title={
-                kpis.data_source === 'LIVE'
-                  ? 'Data comes from a connected SUMO / TraCI simulation.'
-                  : 'SUMO is not connected: showing synthetic mock data.'
-              }
-            >
-              {kpis.data_source === 'LIVE' ? 'SUMO simulation' : 'Mock data'}
-            </p>
+            <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-md p-gutter-md">
+              <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider block mb-2">
+                LIVE STATS
+              </span>
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <div>
+                  <span className="font-headline text-headline-md text-on-surface tabular-nums block">
+                    {kpis.total_vehicles}
+                  </span>
+                  <span className="font-body text-label-sm text-on-surface-variant">Vehicles</span>
+                </div>
+                <div>
+                  <span className="font-headline text-headline-md text-status-medium-text tabular-nums block">
+                    {kpis.active_alerts}
+                  </span>
+                  <span className="font-body text-label-sm text-on-surface-variant">Alerts</span>
+                </div>
+              </div>
+            </div>
           )}
+
+          <div className="px-1 flex flex-col gap-0.5">
+            <StatusIndicator status={indicatorStatus} label={statusLabel} size="sm" />
+            <span className="font-body text-label-sm text-on-surface-variant pl-5">
+              {connectionStatus === 'connected' ? 'WebSocket active' : 'Polling REST API'}
+            </span>
+            {kpis && (
+              <span
+                className={clsx(
+                  'font-label text-label-sm pl-5 mt-0.5',
+                  kpis.data_source === 'LIVE' ? 'text-primary' : 'text-status-medium-text',
+                )}
+                title={
+                  kpis.data_source === 'LIVE'
+                    ? 'Data is coming from a connected SUMO/TraCI simulation.'
+                    : 'SUMO is not connected — showing synthetic mock data.'
+                }
+              >
+                {kpis.data_source === 'LIVE' ? '• LIVE SUMO DATA' : '• MOCK DATA'}
+              </span>
+            )}
+          </div>
         </div>
       </aside>
     </>

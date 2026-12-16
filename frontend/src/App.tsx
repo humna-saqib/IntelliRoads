@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { TrafficProvider } from './context/TrafficContext';
-import { ToastProvider } from './context/ToastContext';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
-import HomePage from './pages/HomePage';
 import DashboardPage from './pages/DashboardPage';
 import MapPage from './pages/MapPage';
 import AnalyticsPage from './pages/AnalyticsPage';
@@ -18,7 +16,9 @@ export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('intelliroads_token'));
 
   useEffect(() => {
-    const handleUnauthorized = () => setToken(null);
+    const handleUnauthorized = () => {
+      setToken(null);
+    };
     window.addEventListener('intelliroads:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('intelliroads:unauthorized', handleUnauthorized);
   }, []);
@@ -34,39 +34,49 @@ export default function App() {
 
   return (
     <TrafficProvider>
-      <ToastProvider>
-        <Router>
-          {/* Accessibility: Skip to main content link for keyboard and screen reader navigation */}
+      <Router>
+        <div className="relative flex h-screen text-on-background overflow-hidden font-body">
+          {/* Full-screen natural satellite terrain background with subtle 20% dim overlay */}
+          <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+            <img
+              src="/map-bg.jpg"
+              alt=""
+              className="w-full h-full object-cover object-center brightness-105 contrast-105"
+            />
+            <div className="absolute inset-0 bg-background/20" />
+          </div>
+
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ink"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-DEFAULT focus:bg-surface-container focus:px-4 focus:py-2 focus:text-label-lg focus:text-primary focus:border focus:border-primary/40"
           >
-            Skip to main content
+            Skip to content
           </a>
 
-          <div className="flex h-screen overflow-hidden bg-page text-ink">
-            <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+          {/* Sidebar Navigation */}
+          <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-              <Header onMenuClick={() => setSidebarOpen(true)} onLogout={handleLogout} />
+          {/* Main Panel */}
+          <div className="relative z-10 flex flex-col flex-1 min-w-0 overflow-hidden">
+            {/* Header / Control Bar */}
+            <Header onMenuClick={() => setSidebarOpen(true)} onLogout={handleLogout} />
 
-              <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
-                <div className="mx-auto w-full max-w-[1200px] px-4 py-5 sm:px-6 sm:py-6">
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/details" element={<DashboardPage />} />
-                    <Route path="/map" element={<MapPage />} />
-                    <Route path="/analytics" element={<AnalyticsPage />} />
-                    <Route path="/alerts" element={<AlertHistoryPage />} />
-                    <Route path="/reports" element={<ReportsPage />} />
-                    <Route path="/settings" element={<SettingsPage />} />
-                  </Routes>
-                </div>
-              </main>
-            </div>
+            {/* Scrollable Page Body */}
+            <main id="main-content" className="relative z-10 flex-1 overflow-y-auto p-gutter-md lg:p-gutter-lg">
+              <div className="max-w-[1320px] mx-auto">
+                <Routes>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/map" element={<MapPage />} />
+                  <Route path="/analytics" element={<AnalyticsPage />} />
+                  <Route path="/alerts" element={<AlertHistoryPage />} />
+                  <Route path="/reports" element={<ReportsPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                </Routes>
+              </div>
+            </main>
           </div>
-        </Router>
-      </ToastProvider>
+        </div>
+      </Router>
     </TrafficProvider>
   );
 }

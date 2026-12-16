@@ -3,21 +3,41 @@ import { useTraffic } from '../../context/TrafficContext';
 import type { IntersectionData, SignalPhase } from '../../types/traffic';
 import Badge from '../ui/Badge';
 import Card from '../ui/Card';
+import { TrafficCone } from 'lucide-react';
 import clsx from 'clsx';
 
-const LAMPS: { phase: SignalPhase; on: string }[] = [
-  { phase: 'RED', on: 'bg-sig-red' },
-  { phase: 'YELLOW', on: 'bg-sig-yellow' },
-  { phase: 'GREEN', on: 'bg-sig-green' },
-];
+interface SignalLightProps {
+  phase: SignalPhase;
+}
 
-/** Three flat lamps in a row; only the active one is coloured. */
-function SignalLamps({ phase }: { phase: SignalPhase }) {
+function SignalLight({ phase }: SignalLightProps) {
   return (
-    <div className="flex items-center gap-1.5 rounded-full bg-subtle px-2 py-2" aria-label={`Signal ${phase.toLowerCase()}`}>
-      {LAMPS.map((lamp) => (
-        <span key={lamp.phase} className={clsx('h-3 w-3 rounded-full transition-colors', phase === lamp.phase ? `${lamp.on} shadow-[0_0_8px_currentColor]` : 'bg-strong/50')} />
-      ))}
+    <div
+      className="flex flex-col items-center gap-1.5 bg-background/80 border border-outline-variant rounded-DEFAULT p-1.5 shrink-0"
+      aria-hidden="true"
+    >
+      {(['RED', 'YELLOW', 'GREEN'] as SignalPhase[]).map((p) => {
+        const isActive = phase === p;
+        const colorMap: Record<SignalPhase, string> = {
+          RED:    'bg-status-high',
+          YELLOW: 'bg-status-medium',
+          GREEN:  'bg-status-low',
+        };
+        const glowMap: Record<SignalPhase, string> = {
+          RED:    'signal-red-glow',
+          YELLOW: 'signal-yellow-glow',
+          GREEN:  'signal-green-glow',
+        };
+        return (
+          <span
+            key={p}
+            className={clsx(
+              'w-3.5 h-3.5 rounded-full transition-all duration-300',
+              isActive ? [colorMap[p], glowMap[p]] : 'bg-outline/30',
+            )}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -27,68 +47,112 @@ function Countdown({ seconds }: { seconds: number }) {
 
   useEffect(() => {
     setRemaining(seconds);
-    const id = setInterval(() => setRemaining((r) => Math.max(0, r - 1)), 1000);
+    const id = setInterval(() => {
+      setRemaining((r) => Math.max(0, r - 1));
+    }, 1000);
     return () => clearInterval(id);
   }, [seconds]);
 
   return (
-    <span className="font-mono text-[15px] font-medium tabular-nums text-ink">
-      {Math.round(remaining)}
-      <span className="ml-0.5 text-xs font-normal text-faint">s</span>
-    </span>
+    <div className="text-right shrink-0">
+      <span className="font-headline text-headline-md text-on-surface tabular-nums block">{remaining}</span>
+      <span className="font-body text-label-sm text-on-surface-variant block">seconds</span>
+    </div>
   );
 }
 
-const phaseVariant = (phase: SignalPhase) => (phase === 'GREEN' ? 'success' : phase === 'RED' ? 'danger' : 'warning');
-const phaseLabel = (phase: SignalPhase) => phase.charAt(0) + phase.slice(1).toLowerCase();
-
 export default function SignalStatusGrid() {
   const { intersections, signals } = useTraffic();
+
   const displayed = intersections.slice(0, 4);
-  const getSignal = (id: string) => signals?.signals.find((s) => s.junction_id === id);
+
+  const getSignal = (id: string) =>
+    signals?.signals.find((s) => s.junction_id === id);
+
+  const densityVariant = (level: string) =>
+    level === 'HIGH'   ? 'danger'  :
+    level === 'MEDIUM' ? 'warning' :
+    'success';
+
+  const phaseLabel = (phase: SignalPhase) =>
+    phase === 'GREEN' ? 'success' :
+    phase === 'RED'   ? 'danger'  :
+    'warning';
 
   return (
-    <Card title="Signal control" subtitle="Current phase and time left at each junction" padded={false}>
-      {displayed.length === 0 ? (
-        <p className="px-4 py-10 text-center text-[13px] text-faint">No intersections found</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {displayed.map((intersection: IntersectionData) => {
+    <Card
+      title="Signal Control"
+      subtitle="Real-time traffic light status"
+      icon={<TrafficCone size={18} />}
+      gradient
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        {displayed.length === 0 ? (
+          <div className="col-span-2 text-center py-8 text-on-surface-variant text-body-md">
+            No intersections found
+          </div>
+        ) : (
+          displayed.map((intersection: IntersectionData) => {
             const sig = getSignal(intersection.id);
-            const congested = intersection.congestion_status === 'CONGESTED';
             return (
-              <li key={intersection.id} className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:grid-cols-[auto_1fr_auto]">
-                <SignalLamps phase={intersection.signal} />
+              <article
+                key={intersection.id}
+                className={clsx(
+                  'relative flex items-center gap-gutter-md p-gutter-md rounded-md border transition-colors duration-state-change',
+                  intersection.congestion_status === 'CONGESTED'
+                    ? 'border-status-high/45 bg-status-high/10 animate-pulse-slow'
+                    : 'bg-surface-container-high/55 border-on-surface/10 hover:border-on-surface/20',
+                )}
+              >
+                {/* Traffic light visual */}
+                <SignalLight phase={intersection.signal} />
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium">
-                    {intersection.name}
-                    <span className="ml-2 font-mono text-2xs font-normal text-faint">{intersection.id}</span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-faint">
-                    <span className="tabular-nums">{intersection.vehicle_count}</span> vehicles
-                    <span className="mx-1.5 text-line-strong">·</span>
-                    <span className="tabular-nums">{intersection.density.toFixed(1)}</span> veh/km
-                  </p>
+                {/* Details */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-title text-title-md text-on-surface truncate">
+                        {intersection.name}
+                      </h3>
+                      <span className="font-body text-label-sm text-on-surface-variant block">
+                        Junction {intersection.id}
+                      </span>
+                    </div>
+                    {sig && <Countdown seconds={sig.duration_seconds} />}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <Badge label={intersection.signal} variant={phaseLabel(intersection.signal)} size="sm" />
+                    <Badge
+                      label={intersection.congestion_status}
+                      variant={intersection.congestion_status === 'CONGESTED' ? 'danger' : 'success'}
+                      size="sm"
+                    />
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    {sig ? (
+                      <Badge label={sig.density_level} variant={densityVariant(sig.density_level)} size="sm" />
+                    ) : <span />}
+                    <span className="font-body text-label-sm text-on-surface-variant tabular-nums">
+                      {intersection.vehicle_count} · {intersection.density.toFixed(1)}/km
+                    </span>
+                  </div>
+
                   {sig?.reason && (
-                    <p className="mt-0.5 truncate text-2xs text-faint" title={sig.reason}>
+                    <p
+                      className="font-body text-label-sm text-on-surface-variant mt-2 pt-1.5 border-t border-outline-variant/60 truncate"
+                      title={sig.reason}
+                    >
                       {sig.reason}
                     </p>
                   )}
                 </div>
-
-                <div className="col-span-2 flex flex-shrink-0 items-center justify-between gap-1 sm:col-span-1 sm:flex-col sm:items-end sm:justify-start">
-                  <div className="flex items-center gap-2">
-                    {congested && <Badge label="Congested" variant="danger" size="sm" />}
-                    <Badge label={phaseLabel(intersection.signal)} variant={phaseVariant(intersection.signal)} size="sm" />
-                  </div>
-                  {sig && <Countdown seconds={sig.duration_seconds} />}
-                </div>
-              </li>
+              </article>
             );
-          })}
-        </ul>
-      )}
+          })
+        )}
+      </div>
     </Card>
   );
 }

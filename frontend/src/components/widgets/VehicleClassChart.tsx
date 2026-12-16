@@ -1,68 +1,120 @@
+import {
+  PieChart, Pie, Cell, Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import { useTraffic } from '../../context/TrafficContext';
-import { useChartTheme } from '../../theme/chartTheme';
 import Card from '../ui/Card';
-import Badge from '../ui/Badge';
-import { Info } from 'lucide-react';
+import { PieChart as PieIcon } from 'lucide-react';
 
-const CLASSES = [
-  { key: 'car', label: 'Car' },
-  { key: 'motorcycle', label: 'Motorcycle' },
-  { key: 'bus', label: 'Bus' },
-  { key: 'emergency', label: 'Emergency' },
-] as const;
+const VEHICLE_COLORS = {
+  car: '#34D399',
+  motorcycle: '#6EE7B7',
+  bus: '#F59E0B',
+  emergency: '#EF4444',
+};
 
-/** Vehicle mix as one proportional bar plus a plain list, instead of a donut. */
+const VEHICLE_LABELS: Record<string, string> = {
+  car: '🚗 Car',
+  motorcycle: '🏍️ Moto',
+  bus: '🚌 Bus',
+  emergency: '🚨 Emergency',
+};
+
+function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ name: string; value: number; payload: { pct: number } }> }) {
+  if (!active || !payload?.length) return null;
+  const { name, value, payload: inner } = payload[0];
+  return (
+    <div className="bg-surface-container/90 backdrop-blur-xl glass-card rounded-md p-2.5 border border-on-surface/15 text-label-sm">
+      <p className="font-semibold text-on-surface">{VEHICLE_LABELS[name] ?? name}</p>
+      <p className="text-on-surface font-mono tabular-nums">{value} vehicles</p>
+      <p className="text-on-surface-variant tabular-nums">{inner.pct?.toFixed(1)}%</p>
+    </div>
+  );
+}
+
+function CenterLabel({ total }: { total: number }) {
+  return (
+    <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
+      <tspan x="50%" dy="-8" fontSize="24" fontWeight="bold" fill="#F4F4F5">{total}</tspan>
+      <tspan x="50%" dy="18" fontSize="12" fill="#A1A1AA">vehicles</tspan>
+    </text>
+  );
+}
+
 export default function VehicleClassChart() {
   const { classification } = useTraffic();
-  const c = useChartTheme();
 
-  const counts = CLASSES.map((cls, i) => ({ ...cls, count: classification?.[cls.key] ?? 0, color: c.series[i] }));
-  const total = counts.reduce((sum, row) => sum + row.count, 0);
+  const entries = ['car', 'motorcycle', 'bus', 'emergency'] as const;
+  const total = entries.reduce((s, k) => s + (classification?.[k] ?? 0), 0);
 
-  const carCount = counts.find((cls) => cls.key === 'car')?.count ?? 0;
-  const busCount = counts.find((cls) => cls.key === 'bus')?.count ?? 0;
-  const emergencyCount = counts.find((cls) => cls.key === 'emergency')?.count ?? 0;
-  const carPercent = total > 0 ? Math.round((carCount / total) * 100) : 0;
-
-  const vehicleTakeaway =
-    total === 0
-      ? 'No active vehicles currently tracked in the simulation network.'
-      : emergencyCount > 0
-      ? `Cars make up ${carPercent}% of active traffic, alongside ${emergencyCount} emergency vehicle${emergencyCount > 1 ? 's' : ''} given priority.`
-      : `Cars make up ${carPercent}% of active traffic, with ${busCount} bus${busCount === 1 ? '' : 'es'} in transit.`;
+  const data = entries.map((k) => ({
+    name: k,
+    value: classification?.[k] ?? 0,
+    pct: total > 0 ? ((classification?.[k] ?? 0) / total) * 100 : 0,
+  })).filter((d) => d.value > 0);
 
   return (
     <Card
-      title="What types of vehicles are on the road?"
-      subtitle="Share of vehicles by type"
-      action={<Badge label="Live right now" variant="success" size="sm" />}
+      title="Vehicle Classification"
+      subtitle="Real-time type distribution"
+      icon={<PieIcon size={18} />}
+      gradient
     >
-      <p className="text-3xl font-medium tabular-nums tracking-tight">
-        {total.toLocaleString()}
-        <span className="ml-2 text-xs font-normal text-faint">vehicles</span>
-      </p>
-
-      <div className="mt-4 flex h-2 w-full overflow-hidden rounded-full bg-subtle" role="img" aria-label="Vehicle type proportions">
-        {total > 0 &&
-          counts
-            .filter((row) => row.count > 0)
-            .map((row) => <span key={row.key} style={{ width: `${(row.count / total) * 100}%`, background: row.color }} />)}
+      <div className="h-56">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <defs>
+              {entries.map((k) => (
+                <radialGradient key={k} id={`grad-${k}`} cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor={VEHICLE_COLORS[k]} stopOpacity={1} />
+                  <stop offset="100%" stopColor={VEHICLE_COLORS[k]} stopOpacity={0.65} />
+                </radialGradient>
+              ))}
+            </defs>
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              innerRadius={60}
+              outerRadius={90}
+              paddingAngle={3}
+              dataKey="value"
+              nameKey="name"
+              isAnimationActive
+              animationDuration={900}
+            >
+              {data.map((entry) => (
+                <Cell
+                  key={entry.name}
+                  fill={`url(#grad-${entry.name})`}
+                  stroke={VEHICLE_COLORS[entry.name as keyof typeof VEHICLE_COLORS]}
+                  strokeWidth={1}
+                />
+              ))}
+            </Pie>
+            <CenterLabel total={total} />
+            <Tooltip content={<CustomTooltip />} />
+          </PieChart>
+        </ResponsiveContainer>
       </div>
 
-      <ul className="mt-4 space-y-2.5">
-        {counts.map((row) => (
-          <li key={row.key} className="flex items-center gap-2.5 text-[13px]">
-            <span className="h-2 w-2 flex-shrink-0 rounded-sm" style={{ background: row.color }} />
-            <span className="text-ink">{row.label}</span>
-            <span className="ml-auto font-mono tabular-nums text-ink">{row.count}</span>
-            <span className="w-12 text-right font-mono text-xs tabular-nums text-faint">{total > 0 ? ((row.count / total) * 100).toFixed(1) : '0.0'}%</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-4 flex items-center gap-1.5 rounded-lg border border-line bg-subtle/50 px-3 py-2 text-xs text-muted">
-        <Info size={13} className="text-brand shrink-0" />
-        <span>{vehicleTakeaway}</span>
+      {/* Custom legend */}
+      <div className="grid grid-cols-2 gap-gutter-sm mt-2">
+        {entries.map((k) => {
+          const count = classification?.[k] ?? 0;
+          const pct = total > 0 ? (count / total * 100).toFixed(1) : '0.0';
+          return (
+            <div key={k} className="flex items-center gap-2 text-label-sm">
+              <span
+                className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
+                style={{ background: VEHICLE_COLORS[k] }}
+              />
+              <span className="text-on-surface-variant capitalize">{k}</span>
+              <span className="ml-auto text-on-surface font-semibold tabular-nums">{count}</span>
+              <span className="text-on-surface-variant tabular-nums">({pct}%)</span>
+            </div>
+          );
+        })}
       </div>
     </Card>
   );

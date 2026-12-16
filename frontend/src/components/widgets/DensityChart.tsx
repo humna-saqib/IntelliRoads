@@ -1,136 +1,115 @@
-import { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, ReferenceLine, Cell,
+} from 'recharts';
 import { useTraffic } from '../../context/TrafficContext';
-import { useChartTheme } from '../../theme/chartTheme';
 import type { LaneDensity } from '../../types/traffic';
-import { fetchAllThresholds, type JunctionThresholds } from '../../services/api';
 import Card from '../ui/Card';
-import Badge from '../ui/Badge';
-import { Info } from 'lucide-react';
+import { Activity } from 'lucide-react';
 
-function DensityTooltip({ active, payload }: { active?: boolean; payload?: { payload?: LaneDensity }[] }) {
-  const d = payload?.[0]?.payload;
-  if (!active || !d) return null;
-  const tone = d.level === 'HIGH' ? 'text-bad' : d.level === 'MEDIUM' ? 'text-warn' : 'text-ok';
+interface TooltipPayload {
+  payload?: LaneDensity & { fill: string };
+}
+
+function CustomTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) {
+  if (!active || !payload?.length || !payload[0].payload) return null;
+  const d = payload[0].payload as unknown as LaneDensity & { fill: string };
+
+  const levelColor =
+    d.level === 'HIGH'   ? 'text-status-high-text'   :
+    d.level === 'MEDIUM' ? 'text-status-medium-text' :
+    'text-status-low-text';
+
   return (
-    <div className="min-w-[150px] rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-sm">
-      <p className="mb-1.5 font-medium text-ink">{d.lane_id}</p>
-      <dl className="space-y-1">
+    <div className="bg-surface-container/90 backdrop-blur-xl glass-card rounded-md p-3 border border-on-surface/15 text-label-sm min-w-[150px]">
+      <p className="font-semibold text-on-surface mb-1.5">{d.lane_id}</p>
+      <div className="space-y-1">
         <div className="flex justify-between gap-4">
-          <dt className="text-muted">Density</dt>
-          <dd className="font-mono tabular-nums text-ink">{d.density?.toFixed(1)} cars/km</dd>
+          <span className="text-on-surface-variant">Density</span>
+          <span className="text-on-surface font-mono tabular-nums">{d.density?.toFixed(2)} veh/km</span>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-muted">Vehicles</dt>
-          <dd className="font-mono tabular-nums text-ink">{d.vehicle_count}</dd>
+          <span className="text-on-surface-variant">Vehicles</span>
+          <span className="text-on-surface font-mono tabular-nums">{d.vehicle_count}</span>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-muted">Level</dt>
-          <dd className={tone}>{d.level.charAt(0) + d.level.slice(1).toLowerCase()}</dd>
+          <span className="text-on-surface-variant">Level</span>
+          <span className={`font-semibold ${levelColor}`}>{d.level}</span>
         </div>
-      </dl>
+      </div>
     </div>
   );
 }
 
 export default function DensityChart() {
   const { density } = useTraffic();
-  const c = useChartTheme();
-  const [thresholds, setThresholds] = useState<Record<string, JunctionThresholds> | null>(null);
-  const [thresholdFetchFailed, setThresholdFetchFailed] = useState<boolean>(false);
-
-  useEffect(() => {
-    fetchAllThresholds()
-      .then((res) => {
-        setThresholds(res);
-        setThresholdFetchFailed(false);
-      })
-      .catch((err) => {
-        console.warn('Failed to fetch thresholds from /api/settings/thresholds, using safe fallbacks:', err);
-        setThresholdFetchFailed(true);
-      });
-  }, []);
-
-  const fallbackLow = 20;
-  const fallbackHigh = 40;
-  const thresholdList = thresholds ? Object.values(thresholds) : [];
-  const lowThreshold =
-    thresholdList.length > 0
-      ? Math.round(thresholdList.reduce((acc, t) => acc + (t.low_threshold ?? 20), 0) / thresholdList.length)
-      : fallbackLow;
-  const highThreshold =
-    thresholdList.length > 0
-      ? Math.round(thresholdList.reduce((acc, t) => acc + (t.congestion_threshold ?? 40), 0) / thresholdList.length)
-      : fallbackHigh;
-
   const data = density?.lanes ?? [];
-  const barColor = (value: number) => (value >= highThreshold ? c.bad : value >= lowThreshold ? c.warn : c.ok);
-
-  let densityTakeaway = 'All monitored roads are flowing smoothly with light traffic.';
-  if (data.length > 0) {
-    const maxLane = data.reduce((max, l) => (l.density > max.density ? l : max), data[0]);
-    const levelText = maxLane.density >= highThreshold ? 'heavy traffic' : maxLane.density >= lowThreshold ? 'moderate traffic' : 'light traffic';
-    const laneName = maxLane.lane_id.replace(/^lane_/, '').replace(/_/g, ' ');
-    densityTakeaway = `The most crowded road is ${laneName} with ${maxLane.density.toFixed(1)} cars per km (${levelText}).`;
-  }
 
   return (
     <Card
-      title="Which roads are most crowded?"
-      subtitle="Cars per kilometre on each monitored approach"
-      action={
-        <div className="flex items-center gap-2">
-          {thresholdFetchFailed && (
-            <span className="inline-flex items-center rounded border border-warn/30 bg-warn/10 px-2 py-0.5 text-2xs font-medium text-warn">
-              Using default limits
-            </span>
-          )}
-          <Badge label="Live right now" variant="success" size="sm" />
-        </div>
-      }
+      title="Lane Traffic Density"
+      subtitle="Vehicles per kilometre by lane"
+      icon={<Activity size={18} />}
+      gradient
     >
-      <div className="h-56" role="region" aria-label="Road crowdedness bar chart showing cars per kilometre on each monitored approach">
+      <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-            <CartesianGrid stroke={c.grid} vertical={false} />
-            <XAxis dataKey="lane_id" tick={{ fill: c.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: c.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
-            <Tooltip content={<DensityTooltip />} cursor={{ fill: c.cursor }} />
-            <ReferenceLine
-              y={lowThreshold}
-              stroke={c.warn}
-              strokeDasharray="3 4"
-              strokeOpacity={0.7}
-              label={{ value: `Moderate (${lowThreshold})`, fill: c.axis, fontSize: 10, position: 'insideTopLeft' }}
+          <BarChart data={data} margin={{ top: 8, right: 40, left: -10, bottom: 0 }}>
+            <defs>
+              <linearGradient id="barGreenGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#34D399" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#134E3A" stopOpacity={0.8} />
+              </linearGradient>
+              <linearGradient id="barAmberGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FBBF24" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#D97706" stopOpacity={0.8} />
+              </linearGradient>
+              <linearGradient id="barRedGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#F87171" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#DC2626" stopOpacity={0.8} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
+            <XAxis
+              dataKey="lane_id"
+              tick={{ fill: '#A1A1AA', fontSize: 12 }}
+              axisLine={{ stroke: '#3F3F46' }}
+              tickLine={false}
             />
-            <ReferenceLine
-              y={highThreshold}
-              stroke={c.bad}
-              strokeDasharray="3 4"
-              strokeOpacity={0.7}
-              label={{ value: `Congestion (${highThreshold})`, fill: c.axis, fontSize: 10, position: 'insideTopLeft' }}
+            <YAxis
+              tick={{ fill: '#A1A1AA', fontSize: 12 }}
+              axisLine={{ stroke: '#3F3F46' }}
+              tickLine={false}
+              label={{ value: 'veh/km', angle: -90, position: 'insideLeft', fill: '#A1A1AA', fontSize: 12 }}
             />
-            <Bar dataKey="density" radius={[2, 2, 0, 0]} maxBarSize={36} isAnimationActive={false}>
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(244, 244, 245, 0.05)' }} />
+            <ReferenceLine y={20} stroke="#F59E0B" strokeDasharray="4 4" strokeOpacity={0.7}
+              label={{ value: 'MED', position: 'right', fill: '#FBBF24', fontSize: 12 }} />
+            <ReferenceLine y={40} stroke="#EF4444" strokeDasharray="4 4" strokeOpacity={0.7}
+              label={{ value: 'HIGH', position: 'right', fill: '#F87171', fontSize: 12 }} />
+            <Bar dataKey="density" radius={[6, 6, 0, 0]} isAnimationActive animationDuration={800}>
               {data.map((entry, idx) => (
-                <Cell key={`cell-${idx}`} fill={barColor(entry.density)} />
+                <Cell
+                  key={`cell-${idx}`}
+                  fill={
+                    entry.density > 40
+                      ? 'url(#barRedGrad)'
+                      : entry.density > 20
+                      ? 'url(#barAmberGrad)'
+                      : 'url(#barGreenGrad)'
+                  }
+                />
               ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-faint">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-ok" />Light traffic, under {lowThreshold} cars/km</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-warn" />Moderate traffic, {lowThreshold} to {highThreshold} cars/km</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-bad" />Heavy traffic, over {highThreshold} cars/km</span>
-        {thresholdFetchFailed && (
-          <span className="text-2xs text-warn ml-auto font-medium">Using default limits</span>
-        )}
-      </div>
-
-      <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-line bg-subtle/50 px-3 py-2 text-xs text-muted">
-        <Info size={13} className="text-brand shrink-0" />
-        <span>{densityTakeaway}</span>
+      {/* Legend */}
+      <div className="flex flex-wrap items-center justify-center gap-gutter-md mt-3 font-body text-label-sm text-on-surface-variant">
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-low" />LOW (&lt;20)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-medium" />MEDIUM (20–40)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-high" />HIGH (&gt;40)</span>
       </div>
     </Card>
   );
