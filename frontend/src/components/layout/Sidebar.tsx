@@ -49,8 +49,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           'fixed top-0 left-0 h-full z-40 flex flex-col justify-between w-[230px] flex-shrink-0 p-gutter-md',
           'bg-surface-container-low/55 backdrop-blur-xl border-r border-on-surface/15 glass-card',
           'transition-transform duration-300 ease-in-out',
-          // Mobile: slide in/out; Desktop: always visible
-          'lg:relative lg:translate-x-0 lg:z-20',
+          // Mobile: slide in/out; Desktop: always visible above background
+          'lg:relative lg:translate-x-0 lg:z-10',
           isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >

@@ -4,8 +4,8 @@ import { useTraffic } from '../../context/TrafficContext';
 import clsx from 'clsx';
 
 const PAGE_TITLES: Record<string, string> = {
-  '/':          'Dashboard Overview',
-  '/map':       'Traffic Map',
+  '/': 'Dashboard Overview',
+  '/map': 'Traffic Map',
   '/analytics': 'Analytics',
 };
 
@@ -21,7 +21,7 @@ function formatSimTime(seconds: number): string {
 function formatLastUpdated(ts: number | null): string {
   if (!ts) return 'Never';
   const delta = Math.floor((Date.now() - ts) / 1000);
-  if (delta < 5)  return 'Just now';
+  if (delta < 5) return 'Just now';
   if (delta < 60) return `${delta}s ago`;
   return `${Math.floor(delta / 60)}m ago`;
 }
@@ -32,12 +32,12 @@ interface HeaderProps {
 }
 
 export default function Header({ onMenuClick, onLogout }: HeaderProps) {
-  const location   = useLocation();
+  const location = useLocation();
   const { kpis, isConnected, lastUpdate, connectionStatus, isLoading } = useTraffic();
   const title = PAGE_TITLES[location.pathname] ?? 'IntelliRoads';
 
   return (
-    <header className="bg-surface-container-low/50 backdrop-blur-xl border-b border-on-surface/15 px-gutter-md lg:px-gutter-lg py-gutter-sm z-10 min-w-0">
+    <header className="relative z-10 bg-surface-container-low/50 backdrop-blur-xl border-b border-on-surface/15 px-gutter-md lg:px-gutter-lg py-gutter-sm min-w-0">
       <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-gutter-md min-h-[48px]">
         {/* Left: hamburger (mobile) + page title */}
         <div className="flex items-center gap-gutter-sm min-w-0">
@@ -87,8 +87,8 @@ export default function Header({ onMenuClick, onLogout }: HeaderProps) {
               connectionStatus === 'connected'
                 ? 'bg-primary/15 border-primary/35 text-primary'
                 : connectionStatus === 'connecting'
-                ? 'bg-status-medium/15 border-status-medium/35 text-status-medium-text'
-                : 'bg-status-high/15 border-status-high/35 text-status-high-text',
+                  ? 'bg-status-medium/15 border-status-medium/35 text-status-medium-text'
+                  : 'bg-status-high/15 border-status-high/35 text-status-high-text',
             )}
           >
             {isConnected ? <Wifi size={15} aria-hidden="true" /> : <WifiOff size={15} aria-hidden="true" />}
@@ -96,8 +96,8 @@ export default function Header({ onMenuClick, onLogout }: HeaderProps) {
               {connectionStatus === 'connected'
                 ? 'Live'
                 : connectionStatus === 'connecting'
-                ? 'Connecting'
-                : 'Offline'}
+                  ? 'Connecting'
+                  : 'Offline'}
             </span>
           </div>
 

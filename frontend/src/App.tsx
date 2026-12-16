@@ -35,7 +35,7 @@ export default function App() {
   return (
     <TrafficProvider>
       <Router>
-        <div className="relative flex h-screen bg-background text-on-background overflow-hidden font-body">
+        <div className="relative flex h-screen text-on-background overflow-hidden font-body">
           {/* Full-screen natural satellite terrain background with subtle 20% dim overlay */}
           <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
             <img
@@ -62,8 +62,8 @@ export default function App() {
             <Header onMenuClick={() => setSidebarOpen(true)} onLogout={handleLogout} />
 
             {/* Scrollable Page Body */}
-            <main id="main-content" className="flex-1 overflow-y-auto p-gutter-md lg:p-gutter-lg relative">
-              <div className="max-w-[1320px] mx-auto relative z-10">
+            <main id="main-content" className="relative z-10 flex-1 overflow-y-auto p-gutter-md lg:p-gutter-lg">
+              <div className="max-w-[1320px] mx-auto">
                 <Routes>
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/map" element={<MapPage />} />

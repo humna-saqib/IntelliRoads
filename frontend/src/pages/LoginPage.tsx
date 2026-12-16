@@ -29,7 +29,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   };
 
   return (
-    <div className="relative min-h-screen bg-background text-on-background flex items-center justify-center p-gutter-md overflow-hidden font-body">
+    <div className="relative min-h-screen text-on-background flex items-center justify-center p-gutter-md overflow-hidden font-body">
       {/* Full-screen natural satellite terrain background with 20% dim overlay */}
       <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
         <img

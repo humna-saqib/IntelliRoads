@@ -7,17 +7,17 @@ import Card from '../ui/Card';
 import { PieChart as PieIcon } from 'lucide-react';
 
 const VEHICLE_COLORS = {
-  car:        '#34D399',
+  car: '#34D399',
   motorcycle: '#6EE7B7',
-  bus:        '#F59E0B',
-  emergency:  '#EF4444',
+  bus: '#F59E0B',
+  emergency: '#EF4444',
 };
 
 const VEHICLE_LABELS: Record<string, string> = {
-  car:        '🚗 Car',
+  car: '🚗 Car',
   motorcycle: '🏍️ Moto',
-  bus:        '🚌 Bus',
-  emergency:  '🚨 Emergency',
+  bus: '🚌 Bus',
+  emergency: '🚨 Emergency',
 };
 
 function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ name: string; value: number; payload: { pct: number } }> }) {
@@ -45,12 +45,12 @@ export default function VehicleClassChart() {
   const { classification } = useTraffic();
 
   const entries = ['car', 'motorcycle', 'bus', 'emergency'] as const;
-  const total   = entries.reduce((s, k) => s + (classification?.[k] ?? 0), 0);
+  const total = entries.reduce((s, k) => s + (classification?.[k] ?? 0), 0);
 
   const data = entries.map((k) => ({
     name: k,
     value: classification?.[k] ?? 0,
-    pct:  total > 0 ? ((classification?.[k] ?? 0) / total) * 100 : 0,
+    pct: total > 0 ? ((classification?.[k] ?? 0) / total) * 100 : 0,
   })).filter((d) => d.value > 0);
 
   return (
@@ -92,9 +92,7 @@ export default function VehicleClassChart() {
                 />
               ))}
             </Pie>
-            <text>
-              <CenterLabel total={total} />
-            </text>
+            <CenterLabel total={total} />
             <Tooltip content={<CustomTooltip />} />
           </PieChart>
         </ResponsiveContainer>
@@ -104,7 +102,7 @@ export default function VehicleClassChart() {
       <div className="grid grid-cols-2 gap-gutter-sm mt-2">
         {entries.map((k) => {
           const count = classification?.[k] ?? 0;
-          const pct   = total > 0 ? (count / total * 100).toFixed(1) : '0.0';
+          const pct = total > 0 ? (count / total * 100).toFixed(1) : '0.0';
           return (
             <div key={k} className="flex items-center gap-2 text-label-sm">
               <span
