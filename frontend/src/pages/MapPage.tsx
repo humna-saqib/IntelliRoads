@@ -3,6 +3,7 @@ import { useTraffic } from '../context/TrafficContext';
 import LiveMap, { MapKey, type MapMode } from '../components/map/LiveMap';
 import MapModeSwitch from '../components/map/MapModeSwitch';
 import Card from '../components/ui/Card';
+import AddCarsPanel from '../components/widgets/AddCarsPanel';
 import { fetchActiveModel, fetchControllerMode, type ControllerMode } from '../services/api';
 
 export default function MapPage() {
@@ -36,6 +37,10 @@ export default function MapPage() {
       </section>
 
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-gutter-md px-gutter-md pb-24 pt-gutter-lg lg:grid-cols-2 lg:px-gutter-lg lg:pb-gutter-xl">
+        <div className="lg:col-span-2">
+          <AddCarsPanel />
+        </div>
+
         <Card title="Junctions">
           <MapKey className="mb-gutter-md" />
           <ul>
