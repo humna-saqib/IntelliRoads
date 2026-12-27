@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import time
 from typing import Any, Dict, Optional
 
@@ -19,11 +20,22 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "admin123")
-SECRET_KEY: str = os.getenv("SECRET_KEY", "intelliroads-secret-key-2026")
+# No default password or key: a value written in the code is known to anyone who has the code.
+ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")
+# Without SECRET_KEY a random one is made at each start, so users sign in again after a restart.
+SECRET_KEY: str = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 TOKEN_EXPIRE_SECONDS: int = 86400
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_admin_password() -> None:
+    """Stop the start of the server when no admin password is set."""
+    if not ADMIN_PASSWORD:
+        raise RuntimeError(
+            "ADMIN_PASSWORD is not set. Set it before you start the server, "
+            'for example: export ADMIN_PASSWORD="choose-a-password"'
+        )
 
 
 def _base64url_encode(data: bytes) -> str:
@@ -144,4 +156,4 @@ def verify_ws_token(token: Optional[str]) -> bool:
     if not token:
         return False
     payload = verify_token(token)
-    return payload is not None and "sub" in payload
+    return payload is not None and "sub" in payload

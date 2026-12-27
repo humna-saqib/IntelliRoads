@@ -9,7 +9,8 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient
 
-from app.api.routes import api_router
+from app.api.routes import api_router, auth
+from app.core import security
 from app.core.security import create_access_token
 
 OPEN_PATHS = {"/api/auth/login"}
@@ -56,3 +57,15 @@ def test_request_with_false_token_is_refused(method: str, path: str):
 def test_signed_in_user_can_read_settings():
     headers = {"Authorization": f"Bearer {create_access_token('admin')}"}
     assert _request("GET", "/api/settings/thresholds", headers=headers).status_code == 200
+
+
+def test_server_does_not_start_without_a_password(monkeypatch):
+    monkeypatch.setattr(security, "ADMIN_PASSWORD", "")
+    with pytest.raises(RuntimeError, match="ADMIN_PASSWORD"):
+        security.require_admin_password()
+
+
+def test_login_is_refused_when_no_password_is_set(monkeypatch):
+    monkeypatch.setattr(auth, "ADMIN_PASSWORD", "")
+    response = _request("POST", "/api/auth/login", json={"username": "admin", "password": ""})
+    assert response.status_code == 401
