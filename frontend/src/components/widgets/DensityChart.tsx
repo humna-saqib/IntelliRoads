@@ -31,12 +31,12 @@ export default function DensityChart() {
           {lanes.map((l) => {
             const level = LEVEL[l.level];
             return (
-              <li key={l.lane_id} className="border-b border-outline-variant py-gutter-sm last:border-b-0">
+              <li key={l.lane_id} className="row border-b border-outline-variant py-gutter-sm last:border-b-0">
                 <div className="flex justify-between gap-gutter-md">
                   <span className="min-w-0 font-semibold">{laneName(l.lane_id)}</span>
                   <span className="shrink-0 tabular-nums">{l.density.toFixed(2)} veh/km</span>
                 </div>
-                <div className="flex justify-between gap-gutter-md text-label-sm">
+                <div className="flex justify-between gap-gutter-md">
                   <span className="text-on-surface-variant">
                     {l.vehicle_count} {l.vehicle_count === 1 ? 'vehicle' : 'vehicles'}
                   </span>
@@ -53,7 +53,7 @@ export default function DensityChart() {
           })}
         </ul>
       )}
-      <p className="mt-gutter-md text-label-sm text-on-surface-variant">
+      <p className="mt-gutter-md text-on-surface-variant">
         Marks show the starting limits of 20 and 40 vehicles per km. Each lane level follows the limits in Settings.
       </p>
     </Card>

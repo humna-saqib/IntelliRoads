@@ -1,5 +1,6 @@
 import { Component, lazy, useState, type ComponentType, type ReactNode } from 'react';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
+import { primaryButton } from '../components/ui/buttons';
 
 // Each page is its own file, fetched when first needed or ahead of time by prefetchPages().
 function lazyPage(load: () => Promise<{ default: ComponentType }>) {
@@ -58,7 +59,7 @@ export class PageErrorBoundary extends Component<{ children: ReactNode }, { fail
     return (
       <div role="alert" className="flex h-full flex-col items-center justify-center gap-gutter-md">
         <p>This page could not be loaded.</p>
-        <button type="button" className="rounded-full bg-primary px-gutter-lg py-gutter-sm text-on-primary" onClick={() => window.location.reload()}>
+        <button type="button" className={primaryButton} onClick={() => window.location.reload()}>
           Reload
         </button>
       </div>

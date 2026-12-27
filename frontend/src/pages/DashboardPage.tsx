@@ -14,12 +14,12 @@ import VehicleTable from '../components/widgets/VehicleTable';
 import ControlModePanel from '../components/widgets/ControlModePanel';
 import Collapse from '../components/ui/Collapse';
 import Reveal from '../components/ui/Reveal';
+import { primaryButton } from '../components/ui/buttons';
 import Tween from '../components/ui/Tween';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { junctionFor, junctionName, JUNCTION_NAMES } from '../utils/junctions';
 
-const primaryButton =
-  'mt-gutter-md flex min-h-[48px] w-full items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg text-label-lg text-on-primary';
+const wideButton = `${primaryButton} mt-gutter-md w-full`;
 
 const LIGHTS_KEY = 'intelliroads_overview_lights';
 
@@ -80,7 +80,7 @@ export default function DashboardPage() {
     <>
       <section aria-label="Live overview" className="relative flex flex-col xl:h-screen xl:min-h-[560px]">
         <div className="relative h-[64vh] min-h-[440px] xl:absolute xl:inset-0 xl:h-full">
-          <LiveMap mode={mode} insets={wide ? { left: 320, right: lightsOpen ? 344 : 64, top: 88, bottom: 72 } : { left: 0, right: 0, top: 88, bottom: 56 }} />
+          <LiveMap mode={mode} insets={wide ? { left: 336, right: lightsOpen ? 344 : 64, top: 88, bottom: 72 } : { left: 0, right: 0, top: 88, bottom: 56 }} />
           <MapModeSwitch
             mode={mode}
             onChange={setMode}
@@ -90,34 +90,34 @@ export default function DashboardPage() {
         </div>
 
         <div className="relative z-10 flex flex-col gap-gutter-md p-gutter-sm xl:contents">
-          <div className="contents xl:pointer-events-none xl:absolute xl:bottom-gutter-md xl:left-gutter-md xl:top-24 xl:flex xl:w-72 xl:flex-col xl:justify-between xl:gap-gutter-sm">
-          <div className="enter glass rounded-xl p-gutter-lg xl:pointer-events-auto xl:min-h-0 xl:overflow-y-auto xl:[@media(max-height:760px)]:p-gutter-md">
+          <div className="contents xl:pointer-events-none xl:absolute xl:bottom-gutter-md xl:left-gutter-md xl:top-24 xl:flex xl:w-[304px] xl:flex-col xl:justify-between xl:gap-gutter-sm">
+          <div className="enter glass rounded-xl p-gutter-lg [text-wrap:balance] xl:pointer-events-auto xl:min-h-0 xl:overflow-y-auto xl:[@media(max-height:760px)]:p-gutter-md">
             <h1 className="text-headline-lg xl:[@media(max-height:760px)]:text-headline-md">{headline}</h1>
             {ambulance ? (
               <>
-                <p className="mt-gutter-sm text-on-surface-variant">
+                <p className="mt-gutter-sm">
                   Priority is on. {(ambulance.speed * 3.6).toFixed(0)} km/h.
                 </p>
-                <p className="text-label-sm text-on-surface-variant">
+                <p className="text-on-surface-variant">
                   {ambulance.vehicle_id}{target ? `, ${junctionName(target)}` : ''}
                 </p>
                 {others > 0 && (
-                  <p className="text-label-sm text-on-surface-variant">
+                  <p className="text-on-surface-variant">
                     {others} more emergency {others === 1 ? 'vehicle' : 'vehicles'} on the road.
                   </p>
                 )}
-                <button type="button" className={primaryButton} onClick={() => setMode(mode === 'follow' ? '3d' : 'follow')}>
+                <button type="button" className={wideButton} onClick={() => setMode(mode === 'follow' ? '3d' : 'follow')}>
                   <Siren size={20} aria-hidden="true" />
                   {mode === 'follow' ? 'Stop following' : `Follow ${kind.toLowerCase()}`}
                 </button>
               </>
             ) : (
-              <Link to={jammed.length ? '/alerts' : '/reports'} className={primaryButton}>
+              <Link to={jammed.length ? '/alerts' : '/reports'} className={wideButton}>
                 {jammed.length ? 'View alerts' : 'Open reports'}
               </Link>
             )}
             {(lost || stale) && (
-              <p role="alert" className="mt-gutter-md text-label-sm font-bold text-status-high-text">
+              <p role="alert" className="mt-gutter-md font-bold text-status-high-text">
                 {stale ? 'No new data. Showing the last data received.' : 'Live feed lost. Refreshing every 3 s.'}
               </p>
             )}
@@ -131,23 +131,23 @@ export default function DashboardPage() {
               ['Junctions', kpis?.active_intersections, ''],
             ].map(([label, value, note]) => (
               <div key={label as string}>
-                <dt className="text-label-sm text-on-surface-variant">{label}</dt>
-                <dd className="text-headline-lg tabular-nums xl:[@media(max-height:760px)]:text-headline-md"><Tween value={value ?? '...'} /></dd>
-                {note && <dd className="text-label-sm text-on-surface-variant">{note}</dd>}
+                <dt className="text-on-surface-variant">{label}</dt>
+                <dd className="text-figure xl:[@media(max-height:760px)]:text-headline-md"><Tween value={value ?? '...'} /></dd>
+                {note && <dd className="text-on-surface-variant">{note}</dd>}
               </div>
             ))}
           </dl>
           </div>
 
           <div
-            className={`enter enter-3 glass self-stretch rounded-xl p-gutter-sm transition-[width] duration-200 xl:!absolute xl:right-gutter-md xl:top-24 xl:flex xl:max-h-[calc(100%-112px)] xl:flex-col xl:self-auto ${lightsOpen ? 'xl:w-[312px]' : 'xl:w-56'}`}
+            className={`enter enter-3 glass self-stretch rounded-xl p-gutter-sm transition-[width,border-color,box-shadow] duration-200 xl:!absolute xl:right-gutter-md xl:top-24 xl:flex xl:max-h-[calc(100%-112px)] xl:flex-col xl:self-auto ${lightsOpen ? 'xl:w-[312px]' : 'xl:w-56'}`}
           >
             <button
               type="button"
               aria-expanded={lightsOpen}
               aria-controls="lights-panel"
               onClick={toggleLights}
-              className="flex min-h-[44px] w-full shrink-0 items-center justify-between gap-gutter-sm rounded-full px-gutter-sm text-left text-label-lg hover:bg-on-surface/10"
+              className="ghost flex min-h-[44px] w-full shrink-0 items-center justify-between gap-gutter-sm px-gutter-sm text-left text-label-lg"
             >
               <span className={`flex items-center gap-gutter-sm ${lights.unreadable ? 'text-status-high-text' : ''}`}>
                 {lights.unreadable && <AlertTriangle size={20} aria-hidden="true" className="shrink-0" />}
@@ -168,17 +168,17 @@ export default function DashboardPage() {
                     const word = i.signal.charAt(0) + i.signal.slice(1).toLowerCase();
                     const colour = i.signal === 'GREEN' ? 'bg-status-low' : i.signal === 'RED' ? 'bg-status-high' : 'bg-status-medium';
                     return (
-                      <li key={i.id} className="flex justify-between gap-gutter-sm border-t border-outline-variant py-gutter-sm">
+                      <li key={i.id} className="row flex justify-between gap-gutter-sm border-t border-outline-variant py-gutter-sm">
                         <span>
                           <span className="block font-bold">{i.name}</span>
-                          <span className="text-label-sm text-on-surface-variant">{i.vehicle_count} vehicles</span>
+                          <span className="text-on-surface-variant">{i.vehicle_count} vehicles</span>
                         </span>
                         <span className="text-right">
                           <span className="flex items-center justify-end gap-gutter-sm font-bold">
                             <span className={`h-3 w-3 rounded-full ${colour}`} />
                             {word}
                           </span>
-                          {sig && <span className="text-label-sm tabular-nums text-on-surface-variant">{Math.round(sig.duration_seconds)} s phase</span>}
+                          {sig && <span className="tabular-nums text-on-surface-variant">{Math.round(sig.duration_seconds)} s phase</span>}
                         </span>
                       </li>
                     );

@@ -154,12 +154,10 @@ export default function SettingsPage() {
             type="button"
             aria-pressed={id === current}
             onClick={() => setSelected(id)}
-            className={`min-h-[64px] rounded-md border px-gutter-md py-gutter-sm text-left ${
-              id === current ? 'border-primary bg-primary/10' : 'border-outline-variant hover:bg-on-surface/5'
-            }`}
+            className="btn-quiet min-h-[64px] rounded px-gutter-md py-gutter-sm text-left"
           >
             <span className="block text-label-lg">{JUNCTION_NAMES[id] ?? id}</span>
-            <span className={`block text-label-sm ${isDirty(id) ? 'text-status-medium-text' : 'text-on-surface-variant'}`}>
+            <span className={`block ${isDirty(id) ? 'text-status-medium-text' : 'text-on-surface-variant'}`}>
               {isDirty(id) ? 'Not saved' : 'No changes'}
             </span>
           </button>
@@ -168,7 +166,7 @@ export default function SettingsPage() {
 
       <form noValidate onSubmit={(e) => handleSave(e, current)} className="glass w-full max-w-2xl rounded-xl p-gutter-lg">
         <h2 className="text-headline-md">{junctionName(current)}</h2>
-        <p className="mt-gutter-xs text-label-sm text-on-surface-variant">All limits are in vehicles per km.</p>
+        <p className="mt-gutter-xs text-on-surface-variant">All limits are in vehicles per km.</p>
 
         <div className="mt-gutter-lg flex flex-col gap-gutter-lg">
           {FIELDS.map(({ key, label, hint }) => {
@@ -190,7 +188,7 @@ export default function SettingsPage() {
                   onChange={(e) => handleChange(current, key, e.target.value)}
                   className={`${field} tabular-nums`}
                 />
-                <p id={`${id}-hint`} className="mt-gutter-xs text-label-sm text-on-surface-variant">
+                <p id={`${id}-hint`} className="mt-gutter-xs text-on-surface-variant">
                   {hint}
                 </p>
               </div>

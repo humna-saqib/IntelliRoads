@@ -27,7 +27,7 @@ export default function Badge({ label, variant = 'neutral', size = 'md', pulse =
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1 rounded-full tracking-wide uppercase whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded whitespace-nowrap',
         variantStyles[variant],
         sizeStyles[size],
         pulse && 'animate-pulse',
