@@ -34,7 +34,7 @@ def login(credentials: LoginRequest) -> TokenResponse:
     """
     Authenticate admin credentials and issue a Bearer token.
     """
-    if credentials.username != ADMIN_USERNAME or credentials.password != ADMIN_PASSWORD:
+    if not ADMIN_PASSWORD or credentials.username != ADMIN_USERNAME or credentials.password != ADMIN_PASSWORD:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password.",

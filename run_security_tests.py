@@ -1,4 +1,5 @@
 import os
+import secrets
 import sys
 import time
 import json
@@ -12,7 +13,11 @@ print("=== STARTING SECURITY VERIFICATION TESTS ===\n")
 env = os.environ.copy()
 env["PYTHONPATH"] = os.path.abspath("backend")
 
+# The server needs a password. Make one for this run if none is set.
+env.setdefault("ADMIN_PASSWORD", secrets.token_urlsafe(16))
+
 # Start uvicorn server process on port 8008
+
 server_process = subprocess.Popen(
     [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8008"],
     cwd=os.path.abspath("backend"),
@@ -83,7 +88,7 @@ try:
     # TEST 3: Valid Login Request
     # -------------------------------------------------------------
     print("--- TEST 3: Valid Login Request ---")
-    valid_login_data = json.dumps({"username": "admin", "password": "admin123"}).encode("utf-8")
+    valid_login_data = json.dumps({"username": "admin", "password": env["ADMIN_PASSWORD"]}).encode("utf-8")
     req = urllib.request.Request(
         f"{base_url}/api/auth/login",
         data=valid_login_data,

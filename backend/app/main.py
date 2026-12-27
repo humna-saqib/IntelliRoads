@@ -42,7 +42,7 @@ from app.models.emergency import EmergencyResponse
 from app.models.signal import SignalResponse
 from app.websocket.manager import WebSocketManager, websocket_endpoint
 from app.utils.logger import get_logger
-from app.core.security import verify_ws_token
+from app.core.security import verify_ws_token, require_admin_password
 
 logger = get_logger(__name__)
 
@@ -266,6 +266,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     Lifespan events: handles SUMO startup, background task, and graceful shutdown.
     """
     global sim_loop_task
+
+    require_admin_password()
 
     # Set up paths for SUMO configuration
     cwd = Path.cwd()

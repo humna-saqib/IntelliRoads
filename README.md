@@ -81,6 +81,9 @@ source venv/bin/activate
 # Install Python dependencies
 pip install -r requirements.txt
 
+# Set the admin password (required, the server does not start without it)
+export ADMIN_PASSWORD="choose-a-password"      # Windows PowerShell: $env:ADMIN_PASSWORD="choose-a-password"
+
 # Start the API server
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -91,6 +94,16 @@ Backend URLs:
 - OpenAPI docs: `http://localhost:8000/docs`
 - Health check: `http://localhost:8000/health`
 - WebSocket stream: `ws://localhost:8000/ws/live`
+
+### Login settings
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `ADMIN_PASSWORD` | Yes | Password for the dashboard login |
+| `ADMIN_USERNAME` | No | Login name, `admin` if not set |
+| `SECRET_KEY` | No | Signs logins. If not set, a random one is made at each start and you sign in again after a restart |
+
+All `/api` routes except `/api/auth/login` need the header `Authorization: Bearer <token>`.
 
 ### 3. Install and run the frontend
 
