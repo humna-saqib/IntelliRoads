@@ -36,7 +36,7 @@ export default function MapPage() {
           canFollow={canFollow}
           className="enter !absolute bottom-24 left-1/2 -translate-x-1/2 lg:bottom-gutter-md"
         />
-        <SumoViewButton className="glass !absolute right-gutter-sm top-24 lg:right-gutter-md lg:top-28" />
+        <SumoViewButton className="glass !absolute !bg-surface right-gutter-sm top-24 lg:right-gutter-md lg:top-28" />
       </section>
 
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-gutter-md px-gutter-md pb-24 pt-gutter-lg lg:grid-cols-2 lg:px-gutter-lg lg:pb-gutter-xl">

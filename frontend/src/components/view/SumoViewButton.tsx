@@ -99,9 +99,9 @@ export default function SumoViewButton({ className }: { className?: string }) {
 
   return (
     <>
-      <button type="button" className={clsx(quietButton, className)} onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <button type="button" className={clsx(quietButton, className)} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Open SUMO view">
         <MonitorPlay size={20} aria-hidden="true" />
-        Open SUMO view
+        <span><span className="xl:max-[1399px]:hidden">Open </span>SUMO view</span>
       </button>
       {open && (
         <dialog
