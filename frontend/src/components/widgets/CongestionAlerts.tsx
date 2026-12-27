@@ -1,131 +1,152 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, Check } from 'lucide-react';
 import { useTraffic } from '../../context/TrafficContext';
 import { resolveCongestionAlert } from '../../services/api';
+import type { CongestionEvent } from '../../types/traffic';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
-import { junctionName } from '../../utils/junctions';
-import { AlertTriangle, CheckCircle, Clock, Check } from 'lucide-react';
+import StateMessage from '../ui/StateMessage';
+import { quietButton } from '../ui/buttons';
+import { junctionFor, junctionName } from '../../utils/junctions';
+import { laneName } from '../../utils/labels';
+
+const DIRECTIONS = { N: 'from north', S: 'from south', E: 'from east', W: 'from west' };
+
+const keyOf = (event: CongestionEvent) => event.id || event.intersection_id;
+
+function formatTime(ts: string | number) {
+  const date = typeof ts === 'number' ? new Date(ts * 1000) : new Date(ts);
+  if (isNaN(date.getTime())) return String(ts);
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function Place({ event }: { event: CongestionEvent }) {
+  return (
+    <>
+      <h3 className="text-label-lg">{junctionName(event.intersection_id)}</h3>
+      {junctionFor(event.intersection_id) !== event.intersection_id && (
+        <p className="text-label-sm text-on-surface-variant">{laneName(event.intersection_id)}</p>
+      )}
+    </>
+  );
+}
+
+function Reading({ event }: { event: CongestionEvent }) {
+  return (
+    <p className="text-label-sm tabular-nums text-on-surface-variant">
+      Density <span className="font-bold text-on-surface">{event.density_value.toFixed(1)} veh/km</span>, limit {event.threshold}
+      {event.direction ? `, ${DIRECTIONS[event.direction]}` : ''}
+    </p>
+  );
+}
 
 export default function CongestionAlerts() {
-  const { congestion } = useTraffic();
+  const { congestion, isLoading } = useTraffic();
   const [resolvingIds, setResolvingIds] = useState<Record<string, boolean>>({});
-  const [manuallyResolved, setManuallyResolved] = useState<Record<string, boolean>>({});
+  // Key -> time the operator cleared it, in seconds.
+  const [manuallyResolved, setManuallyResolved] = useState<Record<string, number>>({});
+  const [outcome, setOutcome] = useState<'success' | 'error' | null>(null);
+
+  useEffect(() => {
+    if (!outcome) return undefined;
+    const timer = setTimeout(() => setOutcome(null), 4000);
+    return () => clearTimeout(timer);
+  }, [outcome]);
 
   const events = congestion?.events ?? [];
-  const activeEvents = events.filter(
-    (e) => e.status === 'CONGESTED' && !e.resolved_at && !manuallyResolved[e.id || e.intersection_id]
-  );
+  const isActive = (e: CongestionEvent) => e.status === 'CONGESTED' && !e.resolved_at && !manuallyResolved[keyOf(e)];
+  const activeCount = events.filter(isActive).length;
+  // The server also sends a clear record for every quiet lane. Those are not alerts.
+  const alerts = events
+    .filter((e) => e.status === 'CONGESTED' || e.resolved_at || manuallyResolved[keyOf(e)])
+    .sort((a, b) => Number(isActive(b)) - Number(isActive(a)));
+  const clearLanes = events.filter((e) => !alerts.includes(e));
 
-  const formatTime = (ts: any) => {
-    if (!ts) return '';
-    if (typeof ts === 'number') {
-      return new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
+  const handleResolve = async (key: string) => {
+    setResolvingIds((prev) => ({ ...prev, [key]: true }));
+    setOutcome(null);
     try {
-      const date = new Date(ts);
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    } catch {
-      return String(ts);
-    }
-  };
-
-  const handleResolve = async (eventIdOrIntersectionId: string) => {
-    setResolvingIds((prev) => ({ ...prev, [eventIdOrIntersectionId]: true }));
-    try {
-      await resolveCongestionAlert(eventIdOrIntersectionId);
-      setManuallyResolved((prev) => ({ ...prev, [eventIdOrIntersectionId]: true }));
+      await resolveCongestionAlert(key);
+      setManuallyResolved((prev) => ({ ...prev, [key]: Date.now() / 1000 }));
+      setOutcome('success');
     } catch (err) {
       console.error('Failed to manually resolve alert:', err);
+      setOutcome('error');
     } finally {
-      setResolvingIds((prev) => ({ ...prev, [eventIdOrIntersectionId]: false }));
+      setResolvingIds((prev) => ({ ...prev, [key]: false }));
     }
   };
 
   return (
     <Card
-      title="Congestion Alerts"
-      subtitle="Real-time traffic bottleneck warnings"
-      icon={<AlertTriangle size={18} className="text-status-high-text" />}
+      title="Congestion alerts"
+      subtitle="Live traffic jam warnings"
+      icon={<AlertTriangle size={18} />}
+      action={congestion && <Badge label={`${activeCount} active`} variant={activeCount > 0 ? 'danger' : 'success'} />}
     >
-      <div className="flex items-center justify-between mb-gutter-sm">
-        <span className="font-body text-label-sm text-on-surface-variant">Status</span>
-        <Badge
-          label={`${activeEvents.length} Active`}
-          variant={activeEvents.length > 0 ? 'danger' : 'success'}
-        />
-      </div>
+      {outcome === 'success' && <StateMessage kind="success">Alert marked resolved.</StateMessage>}
+      {outcome === 'error' && <StateMessage kind="error">Could not resolve the alert. Please try again.</StateMessage>}
 
-      <div className="space-y-gutter-sm max-h-[300px] overflow-y-auto pr-1">
-        {events.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-on-surface-variant">
-            <CheckCircle className="h-8 w-8 text-status-low mb-2" aria-hidden="true" />
-            <p className="font-body text-body-md text-on-surface">All lanes clear</p>
-          </div>
-        ) : (
-          events.map((event, index) => {
-            const eventKey = event.id || event.intersection_id || `evt-${index}`;
-            const isManuallyCleared = manuallyResolved[event.id || event.intersection_id];
-            const isActive = event.status === 'CONGESTED' && !event.resolved_at && !isManuallyCleared;
-            const isResolving = resolvingIds[event.id || event.intersection_id];
-
-            return (
-              <div
-                key={`${eventKey}-${index}`}
-                className={`p-gutter-sm rounded-DEFAULT border transition-colors duration-state-change ${
-                  isActive
-                    ? 'bg-status-high/10 border-status-high/40 border-l-4 border-l-status-high animate-pulse-slow'
-                    : 'bg-surface-container-high/55 border-on-surface/10 opacity-85'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h4 className="font-label text-label-sm text-on-surface">
-                      {junctionName(event.intersection_id)}
-                      {event.direction && (
-                        <span className="ml-2 font-label text-label-sm text-status-medium-text align-middle">
-                          {event.direction} approach
-                        </span>
-                      )}
-                    </h4>
-                    <p className="font-body text-label-sm text-on-surface-variant tabular-nums mt-0.5">
-                      Density: <span className="font-semibold text-on-surface">{event.density_value} veh/km</span> (Threshold: {event.threshold})
+      {!congestion ? (
+        <StateMessage kind={isLoading ? 'loading' : 'empty'}>
+          {isLoading ? 'Loading alerts' : 'No alert data yet.'}
+        </StateMessage>
+      ) : (
+        <div className="max-h-[360px] overflow-y-auto">
+          {alerts.length === 0 ? (
+            <StateMessage kind="success">All lanes clear</StateMessage>
+          ) : (
+            <ul>
+              {alerts.map((event, index) => {
+                const key = keyOf(event);
+                const active = isActive(event);
+                const cleared = event.resolved_at || manuallyResolved[key];
+                return (
+                  <li key={`${key}-${index}`} className="border-t border-outline-variant py-gutter-md">
+                    <div className="flex items-start justify-between gap-gutter-sm">
+                      <div className="min-w-0"><Place event={event} /></div>
+                      <Badge label={active ? 'Congested' : 'Resolved'} variant={active ? 'danger' : 'success'} />
+                    </div>
+                    <Reading event={event} />
+                    <p className="text-label-sm tabular-nums text-on-surface-variant">
+                      Detected {formatTime(event.timestamp)}
+                      {cleared ? `, cleared ${formatTime(cleared)}` : ''}
                     </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1.5 shrink-0">
-                    <Badge
-                      label={isActive ? 'CONGESTED' : 'RESOLVED'}
-                      variant={isActive ? 'danger' : 'success'}
-                      size="sm"
-                    />
-                    {isActive && (
+                    {active && (
                       <button
                         type="button"
-                        onClick={() => handleResolve(event.id || event.intersection_id)}
-                        disabled={isResolving}
-                        className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-DEFAULT bg-surface-container/75 hover:bg-surface-container-highest text-on-surface font-label text-label-sm border border-on-surface/15 transition-colors disabled:opacity-50"
-                        title="Manually override and resolve alert"
+                        className={`${quietButton} mt-gutter-sm w-full`}
+                        onClick={() => handleResolve(key)}
+                        disabled={resolvingIds[key]}
                       >
-                        <Check size={12} className="text-primary" aria-hidden="true" />
-                        {isResolving ? 'Resolving...' : 'Mark Resolved'}
+                        <Check size={18} aria-hidden="true" />
+                        {resolvingIds[key] ? 'Resolving...' : 'Mark resolved'}
                       </button>
                     )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 mt-2 font-body text-label-sm text-on-surface-variant">
-                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Detected: {formatTime(event.timestamp)}</span>
-                  {(event.resolved_at || isManuallyCleared) && (
-                    <>
-                      <span className="mx-1">•</span>
-                      <span>Cleared: {formatTime(event.resolved_at || Date.now() / 1000)}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {clearLanes.length > 0 && (
+            <details className="border-t border-outline-variant">
+              <summary className="min-h-[48px] cursor-pointer py-gutter-md text-label-lg">
+                Clear lanes ({clearLanes.length})
+              </summary>
+              <ul>
+                {clearLanes.map((event, index) => (
+                  <li key={`${keyOf(event)}-${index}`} className="border-t border-outline-variant py-gutter-sm">
+                    <Place event={event} />
+                    <Reading event={event} />
+                    <p className="text-label-sm tabular-nums text-on-surface-variant">Checked {formatTime(event.timestamp)}</p>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

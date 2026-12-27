@@ -2,13 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Colours are "r g b" so Tailwind opacity modifiers work. :root is day, .dark is night. */
+:root {
+  --bg: 233 238 243;
+  --surface: 255 255 255;
+  --surface-2: 243 246 249;
+  --ink: 15 27 45;
+  --mut: 63 78 100;
+  --line: 201 211 222;
+  --accent: 10 92 230;
+  --on-accent: 255 255 255;
+  --accent-soft: 47 116 240;
+  --low: 22 163 74;
+  --low-text: 17 104 52;
+  --medium: 202 138 4;
+  --medium-text: 133 77 14;
+  --high: 220 38 38;
+  --high-text: 176 28 28;
+  --rim: 255 255 255;
+  --shadow: 15 27 45;
+  --map-ground: 230 236 242;
+  --map-block: 244 247 250;
+  --map-side: 201 211 222;
+  --map-side-2: 182 194 207;
+  --map-park: 207 227 214;
+  --map-tree: 78 154 107;
+  --map-road: 140 154 171;
+  --map-edge: 255 255 255;
+  --map-mark: 255 255 255;
+  --car-car: 40 54 78;
+  --car-motorcycle: 20 28 44;
+  --car-bus: 236 240 246;
+  --car-emergency: 255 255 255;
+  --car-unknown: 66 80 104;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 11 17 28;
+  --surface: 22 31 48;
+  --surface-2: 32 43 63;
+  --ink: 242 246 252;
+  --mut: 188 200 218;
+  --line: 62 76 100;
+  --accent: 61 139 255;
+  --on-accent: 4 14 32;
+  --accent-soft: 122 174 255;
+  --low: 34 197 94;
+  --low-text: 110 231 150;
+  --medium: 250 204 21;
+  --medium-text: 253 224 100;
+  --high: 239 68 68;
+  --high-text: 252 140 140;
+  --rim: 120 140 175;
+  --shadow: 0 0 0;
+  --map-ground: 11 17 28;
+  --map-block: 26 35 52;
+  --map-side: 18 26 40;
+  --map-side-2: 15 22 34;
+  --map-park: 18 42 34;
+  --map-tree: 62 122 88;
+  --map-road: 42 53 72;
+  --map-edge: 86 101 125;
+  --map-mark: 124 139 163;
+  --car-car: 190 205 228;
+  --car-motorcycle: 160 176 200;
+  --car-bus: 232 238 248;
+  --car-emergency: 255 255 255;
+  --car-unknown: 150 166 190;
+  color-scheme: dark;
+}
+
 @layer base {
   body {
     @apply bg-background text-on-background font-body antialiased;
     font-family: 'Inter', system-ui, sans-serif;
   }
 
-  /* Accessible visible focus rings across interactive elements */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
@@ -18,68 +88,43 @@
   }
 }
 
-/* Crystal frosted-glass surface from design specification */
-.glass-card {
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 12px 32px -8px rgba(0, 0, 0, 0.45);
+@layer components {
+  /* Liquid glass: frosted fill, soft depth and a bright rim. Utilities may override position. */
+  .glass {
+    position: relative;
+    background-color: rgb(var(--surface) / 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgb(var(--line) / 0.7);
+    box-shadow:
+      inset 0 1px 0 rgb(var(--rim) / 0.9),
+      0 16px 40px -12px rgb(var(--shadow) / 0.28);
+  }
+
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgb(var(--rim)) 0%, transparent 28%, transparent 72%, rgb(var(--rim)) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
 }
 
-.glass-panel {
-  background-color: rgba(28, 31, 35, 0.55);
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
-  border: 1px solid rgba(244, 244, 245, 0.15);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 12px 32px -8px rgba(0, 0, 0, 0.45);
-}
-
-/* Custom Scrollbar styling */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(18, 20, 22, 0.25);
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.35);
-  border-radius: 4px;
+  background: rgb(var(--mut) / 0.35);
+  border-radius: 8px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.55);
-}
-
-/* Animation utilities */
-@keyframes pulse-glow {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.78;
-    transform: scale(1.03);
-  }
-}
-
-.animate-pulse-slow {
-  animation: pulse-glow 3s infinite ease-in-out;
-}
-
-/* Signal light glow effects */
-.signal-green-glow {
-  box-shadow: 0 0 16px rgba(34, 197, 94, 0.6);
-}
-
-.signal-yellow-glow {
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.6);
-}
-
-.signal-red-glow {
-  box-shadow: 0 0 16px rgba(239, 68, 68, 0.6);
-}
-
-/* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
