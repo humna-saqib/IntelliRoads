@@ -361,23 +361,28 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
   const zoomBox = boxAt(zoomAt.left, zoomAt.top, ZOOM_CONTROLS.width, ZOOM_CONTROLS.height, 0, 0);
 
   // One line pills at the outer side of each junction, or the nearest side with room.
-  const pills = intersections.flatMap((j) => {
+  const pills: { j: (typeof intersections)[number]; name: string; note: string; at: Box }[] = [];
+  intersections.forEach((j) => {
     const xy = JUNCTION_XY[j.id];
-    if (!xy) return [];
+    if (!xy) return;
     const name = compact ? j.id.slice(-1) : j.name;
     const note = compact ? '' : j.congestion_status === 'CONGESTED' ? 'Congested' : PHASE_WORD[j.signal];
-    const width = compact ? 44 : (name.length + note.length) * 7.2 + 50;
+    const widthOf = (text: string) => (compact ? 44 : (name.length + text.length) * 7.7 + 56);
     const outX = Math.sign(xy[0]);
     const outY = Math.sign(xy[1]);
-    const spot = (sx: number, sy: number) => {
+    const spot = (sx: number, sy: number, width: number) => {
       const [x, y] = p(xy[0] + sx * 15, xy[1] + sy * 15, 0);
       // World north is up the screen.
       return boxAt(x, y, width, 44, sx < 0 ? 1 : 0, sy > 0 ? 1 : 0);
     };
-    const tries = [spot(outX, outY), spot(outX, -outY), spot(-outX, outY), spot(-outX, -outY)];
+    const triesFor = (text: string) =>
+      [[outX, outY], [outX, -outY], [-outX, outY], [-outX, -outY]].map(([sx, sy]) => spot(sx, sy, widthOf(text)));
+    const fits = (b: Box) => inside(b, free) && !touches(b, zoomBox) && !pills.some((pill) => touches(b, pill.at));
     // Following, pills stay with their junctions and may leave the screen.
-    const at = (follow ? undefined : tries.find((b) => inside(b, free) && !touches(b, zoomBox))) ?? tries[0];
-    return [{ j, name, note, at }];
+    const full = follow ? undefined : triesFor(note).find(fits);
+    // On a short screen the light word is left out before two names may overlap. A jam is always written.
+    const short = follow || full || note === 'Congested' ? undefined : triesFor('').find(fits);
+    pills.push({ j, name, note: short ? '' : note, at: full ?? short ?? triesFor(note)[0] });
   });
 
   // The ambulance label: outside the loop, or inside it if a pill is already there.
