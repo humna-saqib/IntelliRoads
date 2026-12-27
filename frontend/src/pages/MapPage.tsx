@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTraffic } from '../context/TrafficContext';
 import LiveMap, { MapKey, type MapMode } from '../components/map/LiveMap';
 import MapModeSwitch from '../components/map/MapModeSwitch';
+import Reveal from '../components/ui/Reveal';
 import Card from '../components/ui/Card';
 import AddCarsPanel from '../components/widgets/AddCarsPanel';
 import { fetchActiveModel, fetchControllerMode, type ControllerMode } from '../services/api';
@@ -32,16 +33,17 @@ export default function MapPage() {
           mode={mode}
           onChange={setMode}
           canFollow={canFollow}
-          className="!absolute bottom-24 left-1/2 -translate-x-1/2 lg:bottom-gutter-md"
+          className="enter !absolute bottom-24 left-1/2 -translate-x-1/2 lg:bottom-gutter-md"
         />
       </section>
 
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-gutter-md px-gutter-md pb-24 pt-gutter-lg lg:grid-cols-2 lg:px-gutter-lg lg:pb-gutter-xl">
-        <div className="lg:col-span-2">
+        <Reveal className="lg:col-span-2">
           <AddCarsPanel />
-        </div>
+        </Reveal>
 
-        <Card title="Junctions">
+        <Reveal>
+        <Card title="Junctions" className="h-full">
           <MapKey className="mb-gutter-md" />
           <ul>
             {intersections.map((i) => (
@@ -56,8 +58,10 @@ export default function MapPage() {
             {intersections.length === 0 && <li>Waiting for junction data.</li>}
           </ul>
         </Card>
+        </Reveal>
 
-        <Card title="How the lights are controlled">
+        <Reveal>
+        <Card title="How the lights are controlled" className="h-full">
           {control === 'DQN' && oldModel ? (
             <p>The old demo AI model controls the lights.</p>
           ) : control === 'DQN' ? (
@@ -75,6 +79,7 @@ export default function MapPage() {
             <p>Control mode is not known yet.</p>
           )}
         </Card>
+        </Reveal>
       </div>
     </>
   );

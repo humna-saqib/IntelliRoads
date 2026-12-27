@@ -1,5 +1,6 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTraffic } from '../../context/TrafficContext';
+import { useDrawOnce } from '../../hooks/useDrawOnce';
 import Card from '../ui/Card';
 import StateMessage from '../ui/StateMessage';
 
@@ -18,6 +19,7 @@ export default function VehicleClassChart() {
     const value = classification?.[t.key] ?? 0;
     return { ...t, value, pct: total > 0 ? (value / total) * 100 : 0 };
   });
+  const drawing = useDrawOnce(total > 0);
 
   return (
     <Card title="Vehicle types" subtitle="Vehicles on the road by type">
@@ -41,6 +43,9 @@ export default function VehicleClassChart() {
                 <Pie
                   data={data.filter((d) => d.value > 0)}
                   cx="50%"
+                  isAnimationActive={drawing}
+                  animationDuration={450}
+                  animationBegin={0}
                   cy="50%"
                   innerRadius={64}
                   outerRadius={88}

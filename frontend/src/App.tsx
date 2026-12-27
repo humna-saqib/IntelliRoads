@@ -12,7 +12,7 @@ import LoginPage from './pages/LoginPage';
 
 function Page({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section key={label} aria-label={label} className="enter mx-auto max-w-[1320px] px-gutter-md pb-24 pt-24 lg:px-gutter-lg lg:pb-gutter-xl lg:pt-28">
+    <section key={label} aria-label={label} className="stagger mx-auto max-w-[1320px] px-gutter-md pb-24 pt-24 lg:px-gutter-lg lg:pb-gutter-xl lg:pt-28">
       {children}
     </section>
   );

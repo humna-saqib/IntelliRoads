@@ -89,7 +89,7 @@ export default function AppNav({ onLogout }: { onLogout: () => void }) {
       </header>
 
       {menuOpen && (
-        <div className="glass !fixed inset-x-gutter-sm bottom-24 z-40 rounded-xl p-gutter-sm lg:!hidden">
+        <div className="enter glass !fixed inset-x-gutter-sm bottom-24 z-40 rounded-xl p-gutter-sm lg:!hidden">
           {PAGES.filter((p) => !PHONE_TABS.includes(p.to)).map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className="flex min-h-[48px] items-center gap-gutter-md rounded-md px-gutter-md text-label-lg">
               <Icon size={20} aria-hidden="true" /> {label}
