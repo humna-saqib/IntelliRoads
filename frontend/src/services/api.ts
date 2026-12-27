@@ -14,6 +14,7 @@ import type {
   TrafficSnapshot,
   OccupancyResponse,
   PerformanceResponse,
+  JunctionLoad,
   PerformanceSnapshot,
   EmergencyResponse,
 } from '../types/traffic';
@@ -165,6 +166,10 @@ export async function fetchPerformance(minutes: number = 10): Promise<Performanc
   return apiFetch<PerformanceResponse>(`/performance?minutes=${minutes}`);
 }
 
+export async function fetchJunctionLoad(minutes: number): Promise<JunctionLoad[]> {
+  return apiFetch<JunctionLoad[]>(`/performance/junctions?minutes=${minutes}`);
+}
+
 export async function fetchEmergency(): Promise<EmergencyResponse> {
   return apiFetch<EmergencyResponse>('/emergency');
 }
@@ -173,6 +178,10 @@ export type ControllerMode = 'RULE_BASED' | 'DQN';
 
 export async function fetchControllerMode(): Promise<{ mode: ControllerMode }> {
   return apiFetch<{ mode: ControllerMode }>('/rl/mode');
+}
+
+export async function fetchActiveModel(): Promise<{ model: string }> {
+  return apiFetch<{ model: string }>('/rl/model');
 }
 
 export async function setControllerMode(mode: ControllerMode): Promise<{ status: string; mode: ControllerMode }> {

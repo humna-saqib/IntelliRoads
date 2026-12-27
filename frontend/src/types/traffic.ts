@@ -177,6 +177,14 @@ export interface PerformanceSummary {
   end_sim_time: number;
 }
 
+export interface JunctionLoad {
+  junction_id: string;
+  sample_count: number;
+  avg_waiting_time: number;
+  avg_queue_length: number;
+  avg_density: number;
+}
+
 export interface PerformanceResponse {
   current: PerformanceSnapshot | null;
   per_minute: PerformanceSummary[];
