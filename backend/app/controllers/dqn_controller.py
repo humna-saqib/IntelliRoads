@@ -83,6 +83,8 @@ class DQNController:
     # Controller Mode Management
     # ------------------------------------------------------------------
 
+    held_junctions: frozenset = frozenset()  # under emergency preemption: keep phase
+
     def set_mode(self, mode: ControllerMode | str) -> None:
         """Switch active controller mode (RULE_BASED vs DQN)."""
         if isinstance(mode, str):
@@ -180,7 +182,8 @@ class DQNController:
             )
 
             # 2. Pass state to DQN agent to get selected action
-            action_index = self.agent.select_action(state, epsilon=epsilon)
+            held = junction_id in self.held_junctions
+            action_index = 0 if held else self.agent.select_action(state, epsilon=epsilon)
             action_enum = DQNAction(action_index)
 
             # 3. Apply action to traffic lights through TraCI & step environment
@@ -195,13 +198,14 @@ class DQNController:
             )
 
             # 4. Store experience transition in DQN Agent replay memory
-            self.agent.store_transition(
-                state=state,
-                action=action_index,
-                reward=reward,
-                next_state=next_state,
-                done=done,
-            )
+            if not held:
+                self.agent.store_transition(
+                    state=state,
+                    action=action_index,
+                    reward=reward,
+                    next_state=next_state,
+                    done=done,
+                )
 
             # 5. Build SignalTiming object for application compatibility
             current_duration = self._compute_new_duration(junction_id, action_enum, state[4])

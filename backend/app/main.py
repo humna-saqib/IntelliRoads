@@ -30,6 +30,7 @@ from app.services.kpi_service import KPIService
 from app.services.db_logger import DBLogger
 from app.services.emergency_detector import EmergencyVehicleDetector
 from app.services.priority_controller import EmergencyPriorityController
+from app.services.signal_preemption import SignalPreemption
 from app.services.occupancy_calculator import OccupancyCalculator
 from app.services.performance_metrics_service import PerformanceMetricsService
 from app.services.rl_environment import RLEnvironment
@@ -76,6 +77,7 @@ async def simulate_loop(
     updates the state store, and broadcasts to WebSocket clients.
     """
     logger.info("Simulation background loop started.")
+    preemption = None  # created once live TraCI data is available
     try:
         while True:
             start_time = time.time()
@@ -87,7 +89,19 @@ async def simulate_loop(
             vehicles = data_service.collect_all()
 
             # 2.5. Detect active emergency vehicles (ambulance/police/firetruck)
-            active_emergency, emergency_events = emergency_detector.detect(vehicles, sim_time)
+            approaching = None
+            if not session.mock_mode:
+                if preemption is None:
+                    import traci  # type: ignore
+                    preemption = SignalPreemption(traci, ("junctionA", "junctionB", "junctionC", "junctionD"))
+                approaching = preemption.next_junctions(
+                    v.vehicle_id for v in vehicles if v.sumo_vclass.lower() == "emergency"
+                )
+            active_emergency, emergency_events = emergency_detector.detect(
+                vehicles,
+                sim_time,
+                None if approaching is None else {v: a[0] for v, a in approaching.items()},
+            )
             emergency_response = EmergencyResponse(
                 active_vehicles=active_emergency,
                 recent_events=emergency_events,
@@ -110,14 +124,23 @@ async def simulate_loop(
             current_mode_str = await store.get_controller_mode()
             dqn_controller.set_mode(current_mode_str)
 
+            # Junctions with an approaching emergency vehicle are held: the
+            # normal controller takes no action on them this step.
+            targets = None if approaching is None else preemption.plan(approaching, sim_time)
+            held = set() if targets is None else preemption.held_junctions
+            dqn_controller.held_junctions = held
+
             normal_signals = dqn_controller.control_step(
                 density_response=density_response,
                 vehicles=vehicles,
                 occupancy_response=occupancy_response,
                 throughput=1,
             )
+            # Held junctions had no controller decision: keep them out of the
+            # decision log, the metrics and the training data.
+            decided_signals = [s for s in normal_signals if s.junction_id not in held]
             normal_signals_response = SignalResponse(
-                signals=normal_signals, timestamp=time.time()
+                signals=decided_signals, timestamp=time.time()
             )
 
             # If control_step fell back internally (e.g. a DQN failure
@@ -132,9 +155,17 @@ async def simulate_loop(
             #      junction with an active emergency vehicle, otherwise pass
             #      the normal decision through untouched. Separate layer —
             #      SignalController's own state is never mutated.
+            phase_by_junction = None
+            priority_vehicles = active_emergency
+            if targets is not None:
+                phase_by_junction = preemption.apply(sim_time)  # changes the real lights
+                served = {t.vehicle_id for t in targets.values()}
+                priority_vehicles = [v for v in active_emergency if v.vehicle_id in served]
+
             final_signals, priority_events = priority_controller.resolve_signals(
                 normal_signals=normal_signals,
-                active_emergency_vehicles=active_emergency,
+                active_emergency_vehicles=priority_vehicles,
+                phase_by_junction=phase_by_junction,
                 density_response=density_response,
                 sim_time=sim_time,
             )
@@ -160,7 +191,7 @@ async def simulate_loop(
                 density_response=density_response,
                 occupancy_response=occupancy_response,
                 congestion_response=congestion_response,
-                normal_signals=normal_signals,
+                normal_signals=decided_signals,
                 priority_events=priority_events,
                 controller_response_time_ms=controller_response_time_ms,
                 tick_processing_time_ms=tick_processing_time_ms,
@@ -169,13 +200,14 @@ async def simulate_loop(
             # 6.6. RL Environment Preparation – observes the rule-based
             #      controller's behaviour and produces training-data
             #      transitions only. Does not control signals.
+            rl_environment.forget(held)
             rl_experiences = rl_environment.step(
                 sim_time=sim_time,
                 vehicles=vehicles,
                 density_response=density_response,
                 occupancy_response=occupancy_response,
                 congestion_response=congestion_response,
-                normal_signals=normal_signals,
+                normal_signals=decided_signals,
                 throughput_tick=performance_snapshot.throughput_tick,
             )
 

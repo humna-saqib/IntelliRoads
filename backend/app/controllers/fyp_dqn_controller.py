@@ -173,6 +173,7 @@ class FypDQNController:
         self.model_info: Dict[str, Any] = dict(info)
         self.rule_based_controller = rule_based_controller
         self.mode = mode
+        self.held_junctions: set = set()          # under emergency preemption: no DQN action
         self.safety = safety or SignalSafetyConfig()
         self.decision_interval_s = int(decision_interval_s)
         self.obs_version: str = self.model_info["obs_version"]
@@ -291,6 +292,8 @@ class FypDQNController:
     def _dqn_step(self, conn: Any, now: float) -> None:
         if self._due(now):
             for j, tr in self._trackers.items():
+                if j in self.held_junctions:
+                    continue
                 topo = self._topo[j]
                 view = tr.view(now, topo.green_phases)
                 vec, meas = self._observe(conn, j, now, view)
