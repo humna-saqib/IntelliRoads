@@ -2,117 +2,311 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Colours are "r g b" so Tailwind opacity modifiers work. :root is day, .dark is night. */
-:root {
-  --bg: 233 238 243;
+/* Colours are "r g b" so Tailwind opacity modifiers work. :root is day, .dark is night.
+   .day pins one part of a page to the day colours. Everything that differs between the themes is a variable here. */
+:root,
+.day {
+  --bg: 248 245 238;
   --surface: 255 255 255;
-  --surface-2: 243 246 249;
-  --ink: 15 27 45;
-  --mut: 63 78 100;
-  --line: 201 211 222;
-  --accent: 10 92 230;
+  --surface-2: 241 237 228;
+  --ink: 19 35 63;
+  --mut: 76 88 109;
+  --line: 216 216 213;
+  --edge: 118 127 144;
+  --accent: 19 35 63;
+  --accent-hover: 52 66 90;
+  --accent-press: 19 35 63;
   --on-accent: 255 255 255;
-  --accent-soft: 47 116 240;
+  --gold: 176 138 78;
+  --accent-soft: var(--gold); /* cursor trail */
   --low: 22 163 74;
   --low-text: 17 104 52;
   --medium: 202 138 4;
   --medium-text: 133 77 14;
   --high: 220 38 38;
   --high-text: 176 28 28;
-  --rim: 255 255 255;
-  --shadow: 15 27 45;
-  --map-ground: 230 236 242;
-  --map-block: 244 247 250;
-  --map-side: 201 211 222;
-  --map-side-2: 182 194 207;
-  --map-park: 207 227 214;
-  --map-tree: 78 154 107;
-  --map-road: 140 154 171;
-  --map-edge: 255 255 255;
-  --map-mark: 255 255 255;
-  --car-car: 40 54 78;
-  --car-motorcycle: 20 28 44;
-  --car-bus: 236 240 246;
-  --car-emergency: 255 255 255;
-  --car-unknown: 66 80 104;
+  --shadow: 19 35 63;
+  --r-control: 4px;
+  --r-panel: 8px;
+  --focus: var(--ink);
+  /* Hover and pressed fills */
+  --hover: rgb(var(--ink) / 0.06);
+  --press: rgb(var(--ink) / 0.12);
+  --row-hover: rgb(var(--gold) / 0.12);
+  --main-hover-shadow: inset 0 0 0 3px rgb(var(--accent-hover)), inset 0 0 0 4px rgb(var(--gold)), 0 8px 16px -8px rgb(var(--shadow) / 0.45);
+  --main-press-shadow: inset 0 0 0 3px rgb(var(--accent)), inset 0 0 0 4px rgb(var(--gold));
+  --quiet-bg: rgb(var(--surface));
+  --quiet-hover-bg: rgb(var(--surface));
+  --quiet-hover-line: rgb(var(--ink));
+  --quiet-hover-shadow: inset 0 -2px 0 rgb(var(--gold));
+  --quiet-press-bg: rgb(233 235 238);
+  --field-hover-bg: rgb(var(--surface));
+  --field-press-bg: rgb(var(--bg));
+  --chosen-soft: rgb(233 235 238);
+  --chosen-bg: rgb(var(--accent));
+  --chosen-ink: rgb(var(--on-accent));
+  --chosen-line: transparent;
+  --panel-shadow: 0 8px 24px -16px rgb(var(--shadow) / 0.35);
+  --panel-hover-shadow: 0 8px 24px -14px rgb(var(--shadow) / 0.5);
+  --panel-hover-line: rgb(var(--gold) / 0.75);
+  --panel-top-line: 0;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2313233F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --map-ground: 240 236 226;
+  --map-shadow: 109 102 90;
+  --map-park: 214 224 194;
+  --map-pitch: 201 214 180;
+  --map-path: 247 243 231;
+  --map-water: 182 207 216;
+  --map-water-edge: 230 223 200;
+  --map-plaza: 231 224 209;
+  --map-plaza-line: 216 207 188;
+  --map-pavement: 226 221 210;
+  --map-kerb: 199 195 186;
+  --map-road: 142 145 150;
+  --map-yellow: 226 200 128;
+  --map-edge-line: 226 229 233;
+  --map-paint: 246 247 248;
+  --map-wall: 189 181 167;
+  --map-wall-side: 176 168 153;
+  --map-unit: 244 242 238;
+  --map-unit-fan: 154 160 165;
+  --map-label: 43 52 64;
+  --map-label-park: 60 107 44;
+  --map-label-water: 45 111 150;
+  --map-label-plaza: 109 100 80;
+  --map-halo: 255 255 255;
+  --map-beam: 255 236 170;
+  --map-roof-0: 231 226 215;
+  --map-roof-1: 236 230 218;
+  --map-roof-2: 222 220 212;
+  --map-roof-3: 238 229 211;
+  --map-roof-4: 227 219 206;
+  --map-roof-5: 217 217 211;
+  --map-rim-0: 214 208 195;
+  --map-rim-1: 219 211 196;
+  --map-rim-2: 203 202 194;
+  --map-rim-3: 223 211 188;
+  --map-rim-4: 210 200 184;
+  --map-rim-5: 198 199 193;
+  --map-tile-0: 221 199 180;
+  --map-tile-1: 210 194 177;
+  --map-tile-2: 199 201 201;
+  --map-tile-0b: 206 181 160;
+  --map-tile-1b: 193 175 157;
+  --map-tile-2b: 182 185 187;
+  --map-tree-0: 158 183 136;
+  --map-tree-1: 143 170 124;
+  --map-tree-2: 170 193 148;
+  --map-tree-3: 150 176 132;
+  --map-beam-a: 0;
   color-scheme: light;
 }
 
 .dark {
-  --bg: 11 17 28;
-  --surface: 22 31 48;
-  --surface-2: 32 43 63;
-  --ink: 242 246 252;
-  --mut: 188 200 218;
-  --line: 62 76 100;
-  --accent: 61 139 255;
-  --on-accent: 4 14 32;
-  --accent-soft: 122 174 255;
+  --bg: 13 15 18;
+  --surface: 21 23 27;
+  --surface-2: 34 37 43;
+  --ink: 241 242 244;
+  --mut: 177 181 189;
+  --line: 50 51 55;
+  --edge: 116 121 131;
+  --accent: 130 168 244;
+  --accent-hover: 157 187 247;
+  --accent-press: 106 144 222;
+  --on-accent: 13 15 18;
+  --gold: 216 192 143;
   --low: 34 197 94;
   --low-text: 110 231 150;
   --medium: 250 204 21;
   --medium-text: 253 224 100;
   --high: 239 68 68;
   --high-text: 252 140 140;
-  --rim: 120 140 175;
   --shadow: 0 0 0;
-  --map-ground: 11 17 28;
-  --map-block: 26 35 52;
-  --map-side: 18 26 40;
-  --map-side-2: 15 22 34;
-  --map-park: 18 42 34;
-  --map-tree: 62 122 88;
-  --map-road: 42 53 72;
-  --map-edge: 86 101 125;
-  --map-mark: 124 139 163;
-  --car-car: 190 205 228;
-  --car-motorcycle: 160 176 200;
-  --car-bus: 232 238 248;
-  --car-emergency: 255 255 255;
-  --car-unknown: 150 166 190;
+  --r-control: 8px;
+  --r-panel: 12px;
+  --focus: var(--gold);
+  --press: rgb(var(--gold) / 0.16);
+  --row-hover: rgb(var(--ink) / 0.06);
+  --main-hover-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 4px 16px rgb(0 0 0 / 0.4);
+  --main-press-shadow: inset 0 2px 4px rgb(0 0 0 / 0.3);
+  --quiet-bg: transparent;
+  --quiet-hover-bg: rgb(var(--gold) / 0.08);
+  --quiet-hover-line: rgb(var(--gold));
+  --quiet-hover-shadow: none;
+  --quiet-press-bg: rgb(var(--gold) / 0.18);
+  --field-hover-bg: rgb(var(--surface-2));
+  --field-press-bg: rgb(43 41 36);
+  --chosen-soft: rgb(var(--accent) / 0.12);
+  --chosen-bg: rgb(var(--accent) / 0.18);
+  --chosen-ink: rgb(var(--accent));
+  --chosen-line: rgb(var(--accent) / 0.5);
+  --panel-shadow: 0 8px 24px rgb(0 0 0 / 0.32);
+  --panel-hover-shadow: 0 12px 32px rgb(0 0 0 / 0.44);
+  --panel-hover-line: rgb(var(--ink) / 0.24);
+  --panel-top-line: 0.9;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23B1B5BD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --map-ground: 20 22 26;
+  --map-shadow: 0 0 0;
+  --map-park: 25 39 33;
+  --map-pitch: 31 48 40;
+  --map-path: 58 62 66;
+  --map-water: 28 48 72;
+  --map-water-edge: 58 62 68;
+  --map-plaza: 35 37 42;
+  --map-plaza-line: 50 53 59;
+  --map-pavement: 43 46 52;
+  --map-kerb: 74 78 86;
+  --map-road: 55 59 67;
+  --map-yellow: 150 132 92;
+  --map-edge-line: 112 117 126;
+  --map-paint: 150 154 162;
+  --map-wall: 14 15 18;
+  --map-wall-side: 11 12 15;
+  --map-unit: 62 66 74;
+  --map-unit-fan: 36 39 45;
+  --map-label: 228 230 234;
+  --map-label-park: 172 204 180;
+  --map-label-water: 164 196 236;
+  --map-label-plaza: 206 200 186;
+  --map-halo: 13 15 18;
+  --map-beam: 255 236 190;
+  --map-roof-0: 38 41 47;
+  --map-roof-1: 43 46 52;
+  --map-roof-2: 35 39 46;
+  --map-roof-3: 46 48 53;
+  --map-roof-4: 41 43 48;
+  --map-roof-5: 34 37 43;
+  --map-rim-0: 54 58 66;
+  --map-rim-1: 59 63 71;
+  --map-rim-2: 52 57 66;
+  --map-rim-3: 63 66 72;
+  --map-rim-4: 57 60 66;
+  --map-rim-5: 51 55 62;
+  --map-tile-0: 56 51 47;
+  --map-tile-1: 50 47 45;
+  --map-tile-2: 44 48 56;
+  --map-tile-0b: 46 42 39;
+  --map-tile-1b: 42 39 38;
+  --map-tile-2b: 37 41 48;
+  --map-tree-0: 48 74 59;
+  --map-tree-1: 42 66 53;
+  --map-tree-2: 55 82 66;
+  --map-tree-3: 45 70 57;
+  --map-beam-a: .12;
   color-scheme: dark;
 }
 
 @layer base {
   body {
     @apply bg-background text-on-background font-body antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
   }
 
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible {
-    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
   }
 }
 
+/* Inter everywhere. Headings and large numbers are bold. */
+h1, h2,
+.text-display-lg, .text-headline-lg, .text-headline-md, .text-headline-sm, .text-figure {
+  font-family: 'Inter', sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 @layer components {
-  /* Liquid glass: frosted fill, soft depth and a bright rim. Utilities may override position. */
+  /* Panel. The name is kept because the map uses it too. Utilities may override position. */
   .glass {
     position: relative;
-    background-color: rgb(var(--surface) / 0.72);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid rgb(var(--line) / 0.7);
-    box-shadow:
-      inset 0 1px 0 rgb(var(--rim) / 0.9),
-      0 16px 40px -12px rgb(var(--shadow) / 0.28);
+    background-color: rgb(var(--surface));
+    border: 1px solid rgb(var(--line));
+    box-shadow: var(--panel-shadow);
+    transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
   }
-
-  .glass::before {
+  .glass::after {
     content: '';
     position: absolute;
-    inset: 0;
-    padding: 1.5px;
-    border-radius: inherit;
+    inset: 0 16px auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(var(--gold)) 30%, rgb(var(--gold)) 70%, transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease-out;
     pointer-events: none;
-    background: linear-gradient(135deg, rgb(var(--rim)) 0%, transparent 28%, transparent 72%, rgb(var(--rim)) 100%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
   }
+
+  /* Navigation: a thin line draws itself under the word. The current page is also bold. */
+  .nav-link { position: relative; color: rgb(var(--mut)); }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    inset: auto 16px 4px;
+    height: 2px;
+    background: rgb(var(--gold));
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 0.15s ease-out;
+  }
+  .nav-link[aria-current] { color: rgb(var(--ink)); font-weight: 600; }
+  .nav-link:is([aria-current], :focus-visible)::after { scale: 1; }
+  .nav-link:focus-visible { color: rgb(var(--ink)); }
+  .nav-link:active { background: var(--press); color: rgb(var(--ink)); }
+  /* Holds the width of the bold word, so nothing moves when the page changes. */
+  .nav-link[data-label]::before { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
+
+  .btn-main { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
+  .btn-quiet { background: var(--quiet-bg); border: 1px solid rgb(var(--edge)); color: rgb(var(--ink)); }
+  .btn-quiet[aria-pressed='true'] { background: var(--chosen-soft); border-color: rgb(var(--accent)); }
+
+  .field { background: rgb(var(--surface)); border: 1px solid rgb(var(--edge)); color: rgb(var(--ink)); }
+  .field[aria-invalid='true'] { border-color: rgb(var(--high-text)); }
+  .field:disabled { cursor: not-allowed; opacity: 0.6; }
+  select.field { appearance: none; padding-right: 48px; background-image: var(--chevron); background-repeat: no-repeat; background-position: right 16px center; }
+
+  /* Icon buttons, menu entries and open or close bars. */
+  .ghost { border-radius: var(--r-control); }
+
+  /* One choice out of a few. The map view switch has the same markup. */
+  .seg, .glass[role='group'] { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-panel); }
+  .seg { border: 1px solid rgb(var(--line)); }
+  :is(.seg, .glass[role='group']) > button { min-height: 44px; padding: 0 16px; border-radius: var(--r-control); font-weight: 600; background: transparent; color: rgb(var(--ink)); }
+  :is(.seg, .glass[role='group']) > button[aria-pressed='true'] { background: var(--chosen-bg); color: var(--chosen-ink); box-shadow: inset 0 0 0 1px var(--chosen-line); }
+
+  /* Rows only light up as a reading aid. They are not buttons, so no pointer and no pressed look. */
+  .row { padding-left: 8px; padding-right: 8px; }
+  .row, tbody tr, tbody td { transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out; }
+
+  .chart-halo { fill: rgb(var(--gold)); opacity: 0.3; transition: opacity 0.15s ease-out; }
+  .recharts-wrapper:active .chart-halo { opacity: 0.6; }
+
+  /* Hover, only where a mouse can hover. */
+  @media (hover: hover) {
+    .glass:not(header, nav, [role='group']):hover { border-color: var(--panel-hover-line); box-shadow: var(--panel-hover-shadow); }
+    .glass:not(header, nav, [role='group']):hover::after { opacity: var(--panel-top-line); }
+    .nav-link:not(:active):hover { color: rgb(var(--ink)); }
+    .nav-link:hover::after { scale: 1; }
+    .btn-main:not(:disabled):hover { background: rgb(var(--accent-hover)); box-shadow: var(--main-hover-shadow); }
+    .btn-quiet:not(:disabled):hover { border-color: var(--quiet-hover-line); box-shadow: var(--quiet-hover-shadow); }
+    .btn-quiet:not(:disabled, [aria-pressed='true']):hover { background: var(--quiet-hover-bg); }
+    .field:not(:disabled):hover { background-color: var(--field-hover-bg); border-color: var(--quiet-hover-line); box-shadow: var(--quiet-hover-shadow); }
+    .ghost:hover { background: var(--hover); }
+    :is(.seg, .glass[role='group']) > button:not(:disabled, [aria-pressed='true']):hover { background: var(--hover); }
+    .row:hover, tbody tr:hover { background: var(--row-hover); }
+    .row:hover, tbody tr:hover > td:first-child { box-shadow: inset 2px 0 0 rgb(var(--gold)); }
+  }
+
+  /* Keyboard focus looks like hover, plus the ring. */
+  .glass:not(header, nav, [role='group']):has(:focus-visible) { border-color: var(--panel-hover-line); box-shadow: var(--panel-hover-shadow); }
+  .btn-main:focus-visible { background: rgb(var(--accent-hover)); box-shadow: var(--main-hover-shadow); }
+  .btn-quiet:focus-visible { border-color: var(--quiet-hover-line); box-shadow: var(--quiet-hover-shadow); }
+  .btn-quiet:not([aria-pressed='true']):focus-visible { background: var(--quiet-hover-bg); }
+  .field:focus-visible { background-color: var(--field-hover-bg); border-color: var(--quiet-hover-line); box-shadow: var(--quiet-hover-shadow); }
+  .ghost:focus-visible { background: var(--hover); }
+
+  /* Pressed, for mouse, touch and keyboard. */
+  .btn-main:not(:disabled):active { background: rgb(var(--accent-press)); box-shadow: var(--main-press-shadow); }
+  .btn-quiet:not(:disabled):active { background: var(--quiet-press-bg); border-color: var(--quiet-hover-line); }
+  .field:not(:disabled):active { background-color: var(--field-press-bg); }
+  .ghost:active, :is(.seg, .glass[role='group']) > button:not(:disabled, [aria-pressed='true']):active { background: var(--press); }
 }
 
 ::-webkit-scrollbar {
@@ -125,20 +319,59 @@
   border-radius: 8px;
 }
 
-/* Soft entrance for pages and panels. */
+/* Motion. `translate` and `scale` are used so they never fight Tailwind transforms. */
 @keyframes enter {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; translate: 0 24px; }
+  to { opacity: 1; translate: none; }
 }
-.enter { animation: enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.enter-2 { animation-delay: 0.12s; }
-.enter-3 { animation-delay: 0.24s; }
+@keyframes grow {
+  from { scale: 0 1; }
+}
+.enter,
+.stagger > * > * { animation: enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.enter-2 { animation-delay: 0.05s; }
+.enter-3 { animation-delay: 0.12s; }
+.stagger > * > :nth-child(2) { animation-delay: 0.04s; }
+.stagger > * > :nth-child(3) { animation-delay: 0.08s; }
+.stagger > * > :nth-child(4) { animation-delay: 0.12s; }
+.stagger > * > :nth-child(n + 5) { animation-delay: 0.16s; }
+
+.reveal { opacity: 0; translate: 0 32px; transition: opacity 0.3s ease-out, translate 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal-in { opacity: 1; translate: none; }
+
+.bar-grow { transform-origin: left; transition: width 0.3s ease-out; animation: grow 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Press and hover feedback. */
+button, a, select, input, summary {
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out, scale 0.12s ease-out;
+}
+button:not(:disabled):active, a:active { scale: 0.96; }
+.ghost.w-full:active { scale: none; } /* a wide bar would visibly jump */
+
+/* Expand and collapse. */
+.collapse-box {
+  display: grid;
+  grid-template: 0fr / minmax(0, 1fr);
+  visibility: hidden;
+  transition: grid-template-rows 0.2s ease, visibility 0.2s;
+}
+.collapse-box[data-open='true'] { grid-template-rows: 1fr; visibility: visible; }
+.collapse-box > * { min-height: 0; overflow: hidden; }
+
+details { interpolate-size: allow-keywords; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size 0.2s ease, content-visibility 0.2s allow-discrete; }
+details[open]::details-content { block-size: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter { animation: none !important; }
+  .enter, .stagger > * > *, .bar-grow { animation: none !important; }
+  .reveal { opacity: 1; translate: none; }
+  button:active, a:active { scale: none !important; }
+  details::details-content { transition: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { loginApi } from '../services/api';
+import { field, primaryButton } from '../components/ui/buttons';
 import { AlertTriangle, Loader2 } from 'lucide-react';
-
-const inputClass =
-  'h-12 w-full rounded border border-[#6B7488] bg-white px-gutter-md text-[#0B1220] focus:border-[#0A5CE6] focus:outline focus:outline-2 focus:outline-[#0A5CE6]';
 
 const KEY = [
   ['w-4 bg-[#3D8BFF]', 'Priority path for the ambulance'],
@@ -55,13 +53,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       />
 
       <div className="relative mx-auto flex max-w-xl flex-col px-gutter-md pb-gutter-xl min-[900px]:grid min-[900px]:min-h-screen min-[900px]:max-w-none min-[900px]:grid-cols-[minmax(0,560px)_1fr_360px] min-[900px]:grid-rows-[auto_1fr_auto] min-[900px]:gap-x-gutter-xl min-[900px]:px-[48px] min-[900px]:py-gutter-xl">
-        <p className="absolute left-gutter-md top-gutter-md flex items-center gap-gutter-sm text-headline-md font-bold min-[900px]:static min-[900px]:col-span-3 max-[899px]:-translate-y-[min(84.6vw,420px)]">
+        <p className="absolute left-gutter-md top-gutter-md flex items-center gap-gutter-sm text-[20px] font-semibold leading-7 min-[900px]:static min-[900px]:col-span-3 max-[899px]:-translate-y-[min(84.6vw,420px)]">
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
           IntelliRoads
         </p>
 
         <section className="enter mt-gutter-md min-[900px]:mt-0 min-[900px]:col-start-1 min-[900px]:row-start-2 min-[900px]:self-center">
-          <h1 className="text-[32px] font-extrabold leading-[1.04] tracking-tight min-[900px]:text-[clamp(40px,4.2vw,56px)]">
+          <h1 className="text-[32px] font-medium leading-[1.04] tracking-tight min-[900px]:text-[clamp(40px,4.2vw,56px)]">
             Traffic lights <br className="hidden min-[900px]:block" />that think. <span className="block text-[#3D8BFF]">Ambulances <br className="hidden min-[900px]:block" />go first.</span>
           </h1>
           <p className="mt-gutter-sm max-w-sm text-[#D3DAE8] min-[900px]:mt-gutter-lg">
@@ -69,7 +67,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           </p>
         </section>
 
-        <main className="enter enter-2 mt-gutter-lg rounded-md bg-white p-gutter-lg text-[#0B1220] shadow-2xl min-[900px]:col-start-3 min-[900px]:row-start-2 min-[900px]:mt-0 min-[900px]:self-center min-[900px]:p-gutter-xl">
+        <main className="enter enter-2 mt-gutter-lg day rounded-[16px] bg-surface p-gutter-lg text-on-surface shadow-2xl min-[900px]:col-start-3 min-[900px]:row-start-2 min-[900px]:mt-0 min-[900px]:self-center min-[900px]:p-gutter-xl">
           <h2 className="mb-gutter-lg text-headline-md">Open the dashboard</h2>
 
           {error && (
@@ -91,7 +89,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className={inputClass}
+                className={field}
               />
             </div>
 
@@ -106,7 +104,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={inputClass}
+                className={field}
               />
             </div>
 
@@ -114,7 +112,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
               type="submit"
               disabled={isSubmitting}
               aria-busy={isSubmitting}
-              className="mt-gutter-sm flex min-h-[48px] w-full items-center justify-center gap-gutter-sm rounded bg-[#0A5CE6] font-bold text-white transition duration-200 hover:bg-[#084BBD] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0B1220] disabled:opacity-70"
+              className={`${primaryButton} mt-gutter-sm w-full`}
             >
               {isSubmitting && <Loader2 size={20} className="animate-spin" aria-hidden="true" />}
               {isSubmitting ? 'Signing in' : 'Sign in'}

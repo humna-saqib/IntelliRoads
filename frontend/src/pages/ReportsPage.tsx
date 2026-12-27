@@ -1,33 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTraffic } from '../context/TrafficContext';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { fetchPerformance, fetchPerformanceHistory, fetchDensityHistory, fetchJunctionLoad, fetchControllerMode, fetchActiveModel } from '../services/api';
+import { useDrawOnce } from '../hooks/useDrawOnce';
+import Collapse from '../components/ui/Collapse';
 import { junctionName, JUNCTION_LANES } from '../utils/junctions';
 import { laneName } from '../utils/labels';
 import type { PerformanceResponse, PerformanceSnapshot, DensityReading, DensityHistoryParams, DensityLevel, JunctionLoad } from '../types/traffic';
 import Card from '../components/ui/Card';
+import { ActivePoint, axis, cursorLine, gridLines, tooltipStyle } from '../components/ui/chart';
 import PageHeader from '../components/ui/PageHeader';
 import Stats from '../components/ui/Stats';
 import StateMessage from '../components/ui/StateMessage';
 import { primaryButton, quietButton, field } from '../components/ui/buttons';
 import { Download, FileText, ChevronDown, ChevronRight } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
-
-const tooltipStyle = {
-  backgroundColor: 'rgb(var(--surface) / 0.96)',
-  border: '1px solid rgb(var(--line))',
-  borderRadius: '16px',
-  color: 'rgb(var(--ink))',
-  fontSize: '14px',
-};
-
-const axis = {
-  stroke: 'rgb(var(--mut))',
-  fontSize: 14,
-  tickLine: false,
-  axisLine: { stroke: 'rgb(var(--line))' },
-};
 
 const LEVEL: Record<DensityLevel, { word: string; tone: string }> = {
   LOW: { word: 'Low', tone: 'text-status-low-text' },
@@ -43,18 +29,19 @@ function Trend({ title, data, lines }: {
   data: Record<string, string | number>[];
   lines: { key: string; colour: string; dash?: string }[];
 }) {
+  const drawing = useDrawOnce(data.length > 1);
   return (
     <Card title={title} className="min-w-0">
       <div className="h-[240px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line) / 0.6)" vertical={false} />
+          <LineChart accessibilityLayer data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+            <CartesianGrid {...gridLines} />
             <XAxis dataKey="name" minTickGap={16} {...axis} />
             <YAxis {...axis} />
-            <Tooltip contentStyle={tooltipStyle} />
-            {lines.length > 1 && <Legend wrapperStyle={{ fontSize: '14px', color: 'rgb(var(--mut))' }} />}
+            <Tooltip {...tooltipStyle} cursor={cursorLine} />
+            {lines.length > 1 && <Legend iconType="plainline" iconSize={24} wrapperStyle={{ color: 'rgb(var(--mut))' }} />}
             {lines.map((l) => (
-              <Line key={l.key} type="monotone" dataKey={l.key} stroke={l.colour} strokeWidth={2} strokeDasharray={l.dash} />
+              <Line key={l.key} isAnimationActive={drawing} animationDuration={450} type="monotone" dataKey={l.key} stroke={l.colour} strokeWidth={2} strokeDasharray={l.dash} dot={{ r: 3, fill: 'rgb(var(--surface))', strokeDasharray: 'none' }} activeDot={<ActivePoint />} />
             ))}
           </LineChart>
         </ResponsiveContainer>
@@ -66,8 +53,8 @@ function Trend({ title, data, lines }: {
 /** A table that scrolls inside its own box. */
 function ScrollTable({ label, heads, children }: { label: string; heads: string[]; children: ReactNode }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} className="max-h-[480px] overflow-auto rounded-md border border-outline-variant">
-      <table className="w-full border-collapse text-left text-label-sm">
+    <div role="region" aria-label={label} tabIndex={0} className="max-h-[480px] overflow-auto rounded border border-outline-variant">
+      <table className="w-full border-collapse text-left">
         <thead className="sticky top-0 bg-surface-container">
           <tr className="text-on-surface-variant">
             {heads.map((h) => <th key={h} scope="col" className={cell}>{h}</th>)}
@@ -92,6 +79,7 @@ export default function ReportsPage() {
   const activeWindow = useRef(timeWindow);
   activeWindow.current = timeWindow;
   const { kpis } = useTraffic();
+  const historyOpened = useRef(false);
 
   // Raw tick history panel state
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
@@ -233,9 +221,18 @@ export default function ReportsPage() {
     document.body.removeChild(link);
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (!perfData || perfData.per_minute.length === 0) return;
 
+    // The PDF library is large, so it is fetched only when someone exports.
+    let jsPDF: typeof import('jspdf').default;
+    let autoTable: typeof import('jspdf-autotable').default;
+    try {
+      [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+    } catch {
+      window.alert('The PDF export could not be loaded. Reload the page and try again.');
+      return;
+    }
     const doc = new jsPDF();
 
     doc.setFontSize(18);
@@ -361,7 +358,7 @@ export default function ReportsPage() {
             </>
           }
         />
-        <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant sm:w-64">
+        <label className="flex flex-col gap-gutter-xs text-on-surface-variant sm:w-64">
           Time window
           <select value={timeWindow} onChange={(e) => setTimeWindow(Number(e.target.value))} className={field}>
             <option value={10}>Last 10 minutes</option>
@@ -383,6 +380,7 @@ export default function ReportsPage() {
               {summary ? 'Whole run so far' : 'Latest reading'}
             </h2>
             {perfError && <StateMessage kind="error">Could not refresh. Showing the last data received.</StateMessage>}
+            <div className="[&>dl+dl]:border-t-0">
             <Stats items={[
               { label: 'Average wait', value: source ? `${source.avg_waiting_time.toFixed(1)} s` : none, note: 'Per vehicle' },
               { label: 'Average queue', value: source ? source.avg_queue_length.toFixed(1) : none, note: 'Vehicles per lane' },
@@ -394,6 +392,7 @@ export default function ReportsPage() {
               { label: 'Emergency priority', value: summary ? summary.total_emergency_activations : current ? current.emergency_priority_activations : none, note: 'Times turned on' },
               { label: 'Congestion events', value: summary ? summary.total_congestion_events : current ? current.congestion_event_count : none },
             ]} />
+            </div>
           </section>
 
           <section aria-labelledby="trends-title" className="flex flex-col gap-gutter-md">
@@ -438,7 +437,7 @@ export default function ReportsPage() {
       <section aria-labelledby="junction-title" className="flex flex-col gap-gutter-md">
         <div>
           <h2 id="junction-title" className="text-headline-md">Junction load</h2>
-          <p className="text-label-sm text-on-surface-variant">
+          <p className="text-on-surface-variant">
             Last {timeWindow} minutes{kpis?.data_source === 'MOCK' ? '. Demo data, not from the simulator' : ''}
           </p>
         </div>
@@ -452,7 +451,7 @@ export default function ReportsPage() {
           <>
             <ul className="divide-y divide-outline-variant border-y border-outline-variant sm:hidden">
               {junctionLoad.map((row) => (
-                <li key={row.junction_id} className="py-gutter-md">
+                <li key={row.junction_id} className="row py-gutter-md">
                   <p className="text-label-lg">{junctionName(row.junction_id)}</p>
                   <dl className="mt-gutter-sm grid grid-cols-3 gap-gutter-sm">
                     {[
@@ -461,7 +460,7 @@ export default function ReportsPage() {
                       ['Vehicles per km', row.avg_density],
                     ].map(([label, value]) => (
                       <div key={label as string}>
-                        <dt className="text-label-sm text-on-surface-variant">{label}</dt>
+                        <dt className="text-on-surface-variant">{label}</dt>
                         <dd className="tabular-nums">{(value as number).toFixed(1)}</dd>
                       </div>
                     ))}
@@ -471,20 +470,20 @@ export default function ReportsPage() {
             </ul>
             <table className="hidden w-full border-collapse text-left sm:table">
               <thead>
-                <tr className="border-b border-outline-variant text-label-sm text-on-surface-variant">
-                  <th scope="col" className="py-gutter-sm">Junction</th>
-                  <th scope="col" className="py-gutter-sm text-right">Average wait (s)</th>
-                  <th scope="col" className="py-gutter-sm text-right">Queued vehicles (average)</th>
-                  <th scope="col" className="py-gutter-sm text-right">Density (vehicles per km)</th>
+                <tr className="border-b border-outline-variant text-on-surface-variant">
+                  <th scope="col" className="px-gutter-sm py-gutter-sm">Junction</th>
+                  <th scope="col" className="px-gutter-sm py-gutter-sm text-right">Average wait (s)</th>
+                  <th scope="col" className="px-gutter-sm py-gutter-sm text-right">Queued vehicles (average)</th>
+                  <th scope="col" className="px-gutter-sm py-gutter-sm text-right">Density (vehicles per km)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {junctionLoad.map((row) => (
                   <tr key={row.junction_id}>
-                    <td className="py-gutter-md">{junctionName(row.junction_id)}</td>
-                    <td className="py-gutter-md text-right tabular-nums">{row.avg_waiting_time.toFixed(1)}</td>
-                    <td className="py-gutter-md text-right tabular-nums">{row.avg_queue_length.toFixed(1)}</td>
-                    <td className="py-gutter-md text-right tabular-nums">{row.avg_density.toFixed(1)}</td>
+                    <td className="px-gutter-sm py-gutter-md">{junctionName(row.junction_id)}</td>
+                    <td className="px-gutter-sm py-gutter-md text-right tabular-nums">{row.avg_waiting_time.toFixed(1)}</td>
+                    <td className="px-gutter-sm py-gutter-md text-right tabular-nums">{row.avg_queue_length.toFixed(1)}</td>
+                    <td className="px-gutter-sm py-gutter-md text-right tabular-nums">{row.avg_density.toFixed(1)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -494,25 +493,26 @@ export default function ReportsPage() {
       </section>
 
       {/* Raw history, closed until asked for */}
-      <section aria-labelledby="history-title" className="flex flex-col gap-gutter-md border-t border-outline-variant pt-gutter-md">
+      <section aria-labelledby="history-title" className="flex flex-col border-t border-outline-variant pt-gutter-md">
         <h2 id="history-title">
           <button
             type="button"
             id="raw-tick-history-toggle"
             aria-expanded={historyOpen}
-            onClick={() => setHistoryOpen(!historyOpen)}
-            className="flex min-h-[48px] w-full items-center justify-between gap-gutter-md text-left"
+            onClick={() => { historyOpened.current = true; setHistoryOpen(!historyOpen); }}
+            className="ghost flex min-h-[64px] w-full items-center justify-between gap-gutter-md px-gutter-sm py-gutter-sm text-left"
           >
             <span>
               <span className="block text-headline-md">Raw history</span>
-              <span className="block text-label-sm text-on-surface-variant">Every simulation step and lane reading saved in the database</span>
+              <span className="block font-body text-on-surface-variant">Every simulation step and lane reading saved in the database</span>
             </span>
             {historyOpen ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
           </button>
         </h2>
 
-        {historyOpen && (
-          <>
+        <Collapse open={historyOpen}>
+        {historyOpened.current && (
+          <div className="flex flex-col gap-gutter-md p-gutter-xs pt-gutter-md">
             <div className="flex flex-wrap gap-gutter-sm">
               {([['performance', 'System readings'], ['density', 'Lane readings']] as const).map(([tab, label]) => (
                 <button
@@ -521,7 +521,7 @@ export default function ReportsPage() {
                   id={`history-tab-${tab}`}
                   aria-pressed={historyTab === tab}
                   onClick={() => setHistoryTab(tab)}
-                  className={`${quietButton} ${historyTab === tab ? '!border-primary bg-primary/10' : ''}`}
+                  className={quietButton}
                 >
                   {label}
                 </button>
@@ -531,7 +531,7 @@ export default function ReportsPage() {
             {historyTab === 'performance' && (
               <>
                 <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
-                  <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+                  <label className="flex flex-col gap-gutter-xs text-on-surface-variant">
                     Rows
                     <select id="perf-history-limit" value={perfLimit} onChange={(e) => setPerfLimit(Number(e.target.value))} className={field}>
                       {limitOptions}
@@ -567,14 +567,14 @@ export default function ReportsPage() {
             {historyTab === 'density' && (
               <>
                 <div className="grid grid-cols-1 items-end gap-gutter-sm sm:flex sm:flex-wrap">
-                  <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant sm:w-72">
+                  <label className="flex flex-col gap-gutter-xs text-on-surface-variant sm:w-72">
                     Lane
                     <select id="density-history-lane-filter" value={densityLaneFilter} onChange={(e) => setDensityLaneFilter(e.target.value)} className={field}>
                       <option value="">All lanes</option>
                       {laneOptions.map((id) => <option key={id} value={id}>{laneName(id)}</option>)}
                     </select>
                   </label>
-                  <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+                  <label className="flex flex-col gap-gutter-xs text-on-surface-variant">
                     Level
                     <select id="density-history-level-filter" value={densityLevelFilter} onChange={(e) => setDensityLevelFilter(e.target.value)} className={field}>
                       <option value="ALL">All levels</option>
@@ -583,7 +583,7 @@ export default function ReportsPage() {
                       <option value="HIGH">High</option>
                     </select>
                   </label>
-                  <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+                  <label className="flex flex-col gap-gutter-xs text-on-surface-variant">
                     Rows
                     <select id="density-history-limit" value={densityLimit} onChange={(e) => setDensityLimit(Number(e.target.value))} className={field}>
                       {limitOptions}
@@ -615,8 +615,9 @@ export default function ReportsPage() {
                 ))}
               </>
             )}
-          </>
+          </div>
         )}
+        </Collapse>
       </section>
     </div>
   );

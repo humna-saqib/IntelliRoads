@@ -6,15 +6,17 @@ const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
   darkMode: 'class',
+  // hover: classes apply only where a mouse can hover.
+  future: { hoverOnlyWhenSupported: true },
   content: ['./src/**/*.{ts,tsx}', './index.html'],
   theme: {
     extend: {
       colors: {
-        primary: { DEFAULT: token('accent'), 400: token('accent-soft'), 500: token('accent'), 600: token('accent') },
+        primary: { DEFAULT: token('accent'), 400: token('accent'), 500: token('accent'), 600: token('accent') },
         'on-primary': token('on-accent'),
         'primary-container': token('surface-2'),
         'on-primary-container': token('ink'),
-        'accent-soft': token('accent-soft'),
+        gold: token('gold'),
         background: token('bg'),
         'on-background': token('ink'),
         surface: {
@@ -38,18 +40,18 @@ export default {
         'status-high': token('high'),
         'on-status-high': token('on-accent'),
         'status-high-text': token('high-text'),
-        accent: { 400: token('accent-soft'), 500: token('accent'), 600: token('accent') },
+        accent: { 400: token('accent'), 500: token('accent'), 600: token('accent') },
         success: { 400: token('low-text'), 500: token('low'), 600: token('low') },
         warning: { 400: token('medium-text'), 500: token('medium'), 600: token('medium') },
         danger: { 400: token('high-text'), 500: token('high'), 600: token('high') },
       },
       borderRadius: {
         sm: '4px',
-        DEFAULT: '8px',
-        md: '16px',
-        lg: '24px',
-        xl: '24px',
-        '2xl': '32px',
+        DEFAULT: 'var(--r-control)',
+        md: 'var(--r-control)',
+        lg: 'var(--r-panel)',
+        xl: 'var(--r-panel)',
+        '2xl': 'var(--r-panel)',
         full: '9999px',
       },
       spacing: {
@@ -70,9 +72,11 @@ export default {
         label: ['"Inter"', 'sans-serif'],
       },
       fontSize: {
-        'display-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
-        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'display-lg': ['clamp(32px, 4vw, 48px)', { lineHeight: '1.16', letterSpacing: '-0.02em', fontWeight: '700' }],
+        figure: ['32px', { lineHeight: '40px', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '700' }],
         'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
         'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
         'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
@@ -98,7 +102,7 @@ export default {
         },
       },
       boxShadow: {
-        card: '0 16px 40px -12px rgb(var(--shadow) / 0.28)',
+        card: 'var(--panel-shadow)',
       },
     },
   },

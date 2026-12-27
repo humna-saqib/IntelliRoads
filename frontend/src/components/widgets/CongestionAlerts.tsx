@@ -25,7 +25,7 @@ function Place({ event }: { event: CongestionEvent }) {
     <>
       <h3 className="text-label-lg">{junctionName(event.intersection_id)}</h3>
       {junctionFor(event.intersection_id) !== event.intersection_id && (
-        <p className="text-label-sm text-on-surface-variant">{laneName(event.intersection_id)}</p>
+        <p className="text-on-surface-variant">{laneName(event.intersection_id)}</p>
       )}
     </>
   );
@@ -33,7 +33,7 @@ function Place({ event }: { event: CongestionEvent }) {
 
 function Reading({ event }: { event: CongestionEvent }) {
   return (
-    <p className="text-label-sm tabular-nums text-on-surface-variant">
+    <p className="tabular-nums text-on-surface-variant">
       Density <span className="font-bold text-on-surface">{event.density_value.toFixed(1)} veh/km</span>, limit {event.threshold}
       {event.direction ? `, ${DIRECTIONS[event.direction]}` : ''}
     </p>
@@ -102,13 +102,13 @@ export default function CongestionAlerts() {
                 const active = isActive(event);
                 const cleared = event.resolved_at || manuallyResolved[key];
                 return (
-                  <li key={`${key}-${index}`} className="border-t border-outline-variant py-gutter-md">
+                  <li key={`${key}-${index}`} className="row border-t border-outline-variant py-gutter-md">
                     <div className="flex items-start justify-between gap-gutter-sm">
                       <div className="min-w-0"><Place event={event} /></div>
                       <Badge label={active ? 'Congested' : 'Resolved'} variant={active ? 'danger' : 'success'} />
                     </div>
                     <Reading event={event} />
-                    <p className="text-label-sm tabular-nums text-on-surface-variant">
+                    <p className="tabular-nums text-on-surface-variant">
                       Detected {formatTime(event.timestamp)}
                       {cleared ? `, cleared ${formatTime(cleared)}` : ''}
                     </p>
@@ -131,15 +131,15 @@ export default function CongestionAlerts() {
 
           {clearLanes.length > 0 && (
             <details className="border-t border-outline-variant">
-              <summary className="min-h-[48px] cursor-pointer py-gutter-md text-label-lg">
+              <summary className="ghost min-h-[48px] cursor-pointer px-gutter-sm py-gutter-md text-label-lg">
                 Clear lanes ({clearLanes.length})
               </summary>
               <ul>
                 {clearLanes.map((event, index) => (
-                  <li key={`${keyOf(event)}-${index}`} className="border-t border-outline-variant py-gutter-sm">
+                  <li key={`${keyOf(event)}-${index}`} className="row border-t border-outline-variant py-gutter-sm">
                     <Place event={event} />
                     <Reading event={event} />
-                    <p className="text-label-sm tabular-nums text-on-surface-variant">Checked {formatTime(event.timestamp)}</p>
+                    <p className="tabular-nums text-on-surface-variant">Checked {formatTime(event.timestamp)}</p>
                   </li>
                 ))}
               </ul>

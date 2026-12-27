@@ -23,16 +23,16 @@ export default function Card({ title, subtitle, children, className, icon, gradi
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-lg pt-gutter-lg pb-gutter-sm">
           <div className="flex items-center gap-gutter-sm min-w-0">
             {icon && (
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary shrink-0">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT border border-outline-variant text-primary shrink-0">
                 {icon}
               </span>
             )}
             <div className="min-w-0">
               {title && (
-                <h2 className="font-headline text-title-md text-on-surface truncate">{title}</h2>
+                <h2 className="text-headline-sm text-on-surface truncate">{title}</h2>
               )}
               {subtitle && (
-                <p className="font-body text-label-sm text-on-surface-variant mt-0.5">{subtitle}</p>
+                <p className="font-body text-on-surface-variant mt-0.5">{subtitle}</p>
               )}
             </div>
           </div>

@@ -42,14 +42,14 @@ export default function VehicleTable() {
         <>
           <ul className="md:hidden">
             {rows.map((v) => (
-              <li key={v.vehicle_id} className="border-t border-outline-variant py-gutter-sm">
+              <li key={v.vehicle_id} className="row border-t border-outline-variant py-gutter-sm">
                 <div className="flex justify-between gap-gutter-md">
                   <span className="font-semibold">
                     {typeName(v.vehicle_type)} <span title={v.vehicle_id}>{shortId(v.vehicle_id)}</span>
                   </span>
                   <Status speed={v.speed} />
                 </div>
-                <dl className="text-label-sm">
+                <dl>
                   {[
                     ['Speed', `${v.speed.toFixed(1)} m/s`],
                     ['Lane', laneName(v.lane_id)],
@@ -66,7 +66,7 @@ export default function VehicleTable() {
           </ul>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-left text-label-sm">
+            <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-outline-variant">
                   {['ID', 'Type', 'Speed', 'Lane', 'Road', 'Status'].map((h) => (
@@ -76,7 +76,7 @@ export default function VehicleTable() {
               </thead>
               <tbody>
                 {rows.map((v) => (
-                  <tr key={v.vehicle_id} className="border-b border-outline-variant last:border-b-0 hover:bg-on-surface/5">
+                  <tr key={v.vehicle_id} className="border-b border-outline-variant last:border-b-0">
                     <td className="whitespace-nowrap px-gutter-sm py-gutter-sm" title={v.vehicle_id}>{shortId(v.vehicle_id)}</td>
                     <td className="px-gutter-sm py-gutter-sm">{typeName(v.vehicle_type)}</td>
                     <td className="whitespace-nowrap px-gutter-sm py-gutter-sm tabular-nums">{v.speed.toFixed(1)} m/s</td>

@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useTraffic } from '../context/TrafficContext';
 import LiveMap, { MapKey, type MapMode } from '../components/map/LiveMap';
 import MapModeSwitch from '../components/map/MapModeSwitch';
+import Reveal from '../components/ui/Reveal';
 import Card from '../components/ui/Card';
 import SumoViewButton from '../components/view/SumoViewButton';
+import AddCarsPanel from '../components/widgets/AddCarsPanel';
 import { fetchActiveModel, fetchControllerMode, type ControllerMode } from '../services/api';
 
 export default function MapPage() {
@@ -32,19 +34,24 @@ export default function MapPage() {
           mode={mode}
           onChange={setMode}
           canFollow={canFollow}
-          className="!absolute bottom-24 left-1/2 -translate-x-1/2 lg:bottom-gutter-md"
+          className="enter !absolute bottom-24 left-1/2 -translate-x-1/2 lg:bottom-gutter-md"
         />
         <SumoViewButton className="glass !absolute right-gutter-sm top-24 lg:right-gutter-md lg:top-28" />
       </section>
 
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-gutter-md px-gutter-md pb-24 pt-gutter-lg lg:grid-cols-2 lg:px-gutter-lg lg:pb-gutter-xl">
-        <Card title="Junctions">
+        <Reveal className="lg:col-span-2">
+          <AddCarsPanel />
+        </Reveal>
+
+        <Reveal>
+        <Card title="Junctions" className="h-full">
           <MapKey className="mb-gutter-md" />
           <ul>
             {intersections.map((i) => (
-              <li key={i.id} className="border-t border-outline-variant py-gutter-sm">
+              <li key={i.id} className="row border-t border-outline-variant py-gutter-sm">
                 <p className="font-bold">{i.name}</p>
-                <p className="text-label-sm text-on-surface-variant">
+                <p className="text-on-surface-variant">
                   {i.signal.charAt(0) + i.signal.slice(1).toLowerCase()} light, {i.vehicle_count} vehicles,{' '}
                   {i.density.toFixed(1)} per km, {i.congestion_status === 'CONGESTED' ? 'congested' : 'clear'}
                 </p>
@@ -53,8 +60,10 @@ export default function MapPage() {
             {intersections.length === 0 && <li>Waiting for junction data.</li>}
           </ul>
         </Card>
+        </Reveal>
 
-        <Card title="How the lights are controlled">
+        <Reveal>
+        <Card title="How the lights are controlled" className="h-full">
           {control === 'DQN' && oldModel ? (
             <p>The old demo AI model controls the lights.</p>
           ) : control === 'DQN' ? (
@@ -72,6 +81,7 @@ export default function MapPage() {
             <p>Control mode is not known yet.</p>
           )}
         </Card>
+        </Reveal>
       </div>
     </>
   );

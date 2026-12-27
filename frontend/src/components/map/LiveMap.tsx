@@ -1,12 +1,16 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
 import { useTraffic } from '../../context/TrafficContext';
 import { useSmoothPositions } from '../../hooks/useSmoothPositions';
 import { junctionFor, junctionName } from '../../utils/junctions';
-import type { SignalPhase, VehicleData } from '../../types/traffic';
+import type { SignalPhase } from '../../types/traffic';
 import Scene from './Scene';
-import { JUNCTION_XY, placeOnRoad, points, projector, rectPoints, type Project, type View } from './geometry';
+import ZoomControls, { ZOOM_CONTROLS } from './ZoomControls';
+import { MAX_ZOOM, MIN_ZOOM, useMapZoom } from './useMapZoom';
+import { JUNCTION_XY, placeMatrix, projector, type Project, type View } from './geometry';
+import { layout, type Pose } from './layout';
+import { Under, VehicleDefs, artFor, drawnLength, type Art } from './vehicles';
 
 export type MapMode = '3d' | '2d' | 'follow';
 
@@ -14,107 +18,199 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 
 const PHASE_WORD: Record<SignalPhase, string> = { GREEN: 'Green', YELLOW: 'Yellow', RED: 'Red' };
 const PHASE_VAR: Record<SignalPhase, string> = { GREEN: 'low', YELLOW: 'medium', RED: 'high' };
+const ZOOM_HINT = `Hold ${/Mac|iP(hone|ad)/.test(navigator.platform) ? 'Command' : 'Ctrl'} and scroll to zoom`;
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+const KIND_WORD: Record<string, string> = { AMBULANCE: 'Ambulance', POLICE: 'Police', FIRETRUCK: 'Fire truck' };
 
-// half length, half width, body height
-const SIZE: Record<string, [number, number, number]> = {
-  car: [10, 6, 9],
-  motorcycle: [6, 3, 7],
-  bus: [18, 7, 15],
-  emergency: [15, 8, 17],
-  unknown: [10, 6, 9],
-};
-
-const bodyFill = (type: string) => `rgb(var(--car-${type}))`;
-
-function VehicleShapeBase({ p, v, x, y, scale }: { p: Project; v: VehicleData; x: number; y: number; scale: number }) {
-  const at = placeOnRoad(x, y);
-  const sent = String(v.vehicle_type).toLowerCase(); // the server sends capitals
-  const type = SIZE[sent] ? sent : 'unknown';
-  const [long, wide, high] = SIZE[type];
-  const [w, h] = at.vertical ? [wide, long] : [long, wide];
-  const x0 = at.x - w;
-  const x1 = at.x + w;
-  const y0 = at.y - h;
-  const y1 = at.y + h;
-  const emergency = type === 'emergency';
-  const [sx, sy] = p(at.x, at.y, high);
-
-  return (
-    <g>
-      <title>{`${v.vehicle_id}, ${type}, ${(v.speed * 3.6).toFixed(0)} km/h`}</title>
-      <polygon points={rectPoints(p, x0 + 5, y0 - 6, x1 + 6, y1 - 4)} fill="#000" opacity={0.18} />
-      <polygon points={points(p, [[x0, y0, 2], [x1, y0, 2], [x1, y0, high], [x0, y0, high]])} style={{ fill: bodyFill(type) }} opacity={0.75} />
-      <polygon
-        points={rectPoints(p, x0, y0, x1, y1, high)}
-        style={{ fill: bodyFill(type) }}
-        stroke={emergency ? 'rgb(var(--accent))' : '#FFFFFF'}
-        strokeWidth={emergency ? 2.5 : 0.8}
-      />
-      {emergency && v.vehicle_id.includes('amb') ? (
-        <g stroke="#DC2626" strokeWidth={4 * scale}>
-          <line x1={sx - 6 * scale} y1={sy} x2={sx + 6 * scale} y2={sy} />
-          <line x1={sx} y1={sy - 6 * scale} x2={sx} y2={sy + 6 * scale} />
-        </g>
-      ) : emergency ? (
-        <g strokeWidth={6 * scale}>
-          <line x1={sx - 7 * scale} y1={sy} x2={sx} y2={sy} stroke="#DC2626" />
-          <line x1={sx} y1={sy} x2={sx + 7 * scale} y2={sy} stroke="#2563EB" />
-        </g>
-      ) : (
-        type !== 'motorcycle' && (
-          <polygon
-            points={rectPoints(p, at.x - w * 0.55, at.y - h * 0.55, at.x + w * 0.55, at.y + h * 0.55, high + 4)}
-            fill="#22344F"
-          />
-        )
-      )}
-    </g>
-  );
+interface VehicleProps {
+  p: Project;
+  uid: string;
+  art: Art;
+  id: string;
+  speed: number;
+  x: number;
+  y: number;
+  hx: number;
+  hy: number;
+  k: number; // size, below 1 in a long queue
 }
 
-const VehicleShape = memo(VehicleShapeBase);
+// x, y is the front of the vehicle; the drawing is centred on its middle.
+function place(p: Project, { art, x, y, hx, hy, k }: Omit<VehicleProps, 'p' | 'uid' | 'id' | 'speed'>, z = 0) {
+  const half = (drawnLength(art) * k) / 2;
+  return placeMatrix(p, x - hx * half, y - hy * half, hx, hy, art.scale * k, z);
+}
+
+// Shadows and headlight beams are one layer below every body, so no beam covers a vehicle.
+const VehicleUnder = memo(function VehicleUnder(props: VehicleProps) {
+  return (
+    <g transform={place(props.p, props)}>
+      <Under kind={props.art.kind} />
+    </g>
+  );
+});
+
+const Vehicle = memo(function Vehicle(props: VehicleProps) {
+  const { art, id, speed, uid } = props;
+  return (
+    <g>
+      <title>{`${id}, ${art.kind === 'moto' ? 'motorcycle' : art.kind === 'fire' ? 'fire truck' : art.kind}, ${(speed * 3.6).toFixed(0)} km/h`}</title>
+      <use href={`#${uid}-${art.name}`} transform={place(props.p, props, 2)} />
+    </g>
+  );
+});
 
 function SignalPole({ p, x, y, phase, scale }: { p: Project; x: number; y: number; phase: SignalPhase; scale: number }) {
-  const [bx, by] = p(x + 46, y + 46, 0);
-  const [tx, ty] = p(x + 46, y + 46, 46);
-  const r = Math.max(3.5, 5.5 * scale);
+  // Outer side, inner corner of the junction.
+  const [bx, cy] = p(x + Math.sign(x) * 12.5, y - Math.sign(y) * 13.5);
+  const r = Math.max(2.4, 1.3 * scale);
+  const by = cy + r * 4; // centred on the pavement corner
   return (
     <g aria-hidden="true">
-      <line x1={bx} y1={by} x2={tx} y2={ty} stroke="#2B3646" strokeWidth={3} />
-      <rect x={tx - r * 1.5} y={ty - r * 7} width={r * 3} height={r * 7.6} rx={r * 1.5} fill="#1B2433" />
+      <rect x={bx - r * 1.7} y={by - r * 8} width={r * 3.4} height={r * 8} rx={r * 1.7} fill="#232a33" stroke="#fff" strokeWidth={1} />
       {(['RED', 'YELLOW', 'GREEN'] as SignalPhase[]).map((lamp, i) => (
         <circle
           key={lamp}
-          cx={tx}
-          cy={ty - r * (5.6 - i * 2.3)}
+          cx={bx}
+          cy={by - r * (6.3 - i * 2.3)}
           r={r}
-          style={{ fill: lamp === phase ? `rgb(var(--${PHASE_VAR[lamp]}))` : '#4A5261' }}
+          style={{ fill: lamp === phase ? `rgb(var(--${PHASE_VAR[lamp]}))` : '#4d5663' }}
         />
       ))}
       <circle
-        cx={tx}
-        cy={ty - r * (5.6 - ['RED', 'YELLOW', 'GREEN'].indexOf(phase) * 2.3)}
-        r={r * 2.2}
+        cx={bx}
+        cy={by - r * (6.3 - ['RED', 'YELLOW', 'GREEN'].indexOf(phase) * 2.3)}
+        r={r * 2.1}
         style={{ fill: `rgb(var(--${PHASE_VAR[phase]}) / 0.3)` }}
       />
     </g>
   );
 }
 
+// text, x, y, along x of the road (or none), colour
+const PLACE_NAMES: [string, number, number, [number, number] | null, string][] = [
+  ['Northfield Avenue', -70, 219, [1, 0], 'label'],
+  ['Northfield Avenue', 330, 219, [1, 0], 'label'],
+  ['Southfield Avenue', 70, -219, [1, 0], 'label'],
+  ['Southfield Avenue', -330, -219, [1, 0], 'label'],
+  ['Westgate Road', -219, 55, [0, 1], 'label'],
+  ['Westgate Road', -219, -320, [0, 1], 'label'],
+  ['Eastgate Road', 219, 40, [0, 1], 'label'],
+  ['Eastgate Road', 219, 320, [0, 1], 'label'],
+  ['Mill Pond', -104, 68, null, 'label-water'],
+  ['Central Gardens', -112, -52, null, 'label-park'],
+  ['Exchange Plaza', 103, 72, null, 'label-plaza'],
+];
+
+interface Box { left: number; top: number; right: number; bottom: number }
+const touches = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const inside = (a: Box, b: Box) => a.left >= b.left && a.top >= b.top && a.right <= b.right && a.bottom <= b.bottom;
+/** The box of a width by height label hung from (x, y); ax and ay are 0 (starts there) to 1 (ends there). */
+const boxAt = (x: number, y: number, width: number, height: number, ax: number, ay: number): Box => ({
+  left: x - width * ax, top: y - height * ay, right: x + width * (1 - ax), bottom: y + height * (1 - ay),
+});
+
+// Places to try along the road, nearest first.
+const SHIFTS = [0, -30, 30, -60, 60, -90, 90, -120, 120];
+
+/**
+ * Street and place names. A street name that would leave the free area or sit under a label moves
+ * along its road, or is left out if there is no room.
+ */
+function PlaceNames({ p, scale, free, covered }: { p: Project; scale: number; free: Box; covered: Box[] }) {
+  const size = Math.max(9, Math.min(14, 7 * scale));
+  return (
+    <g aria-hidden="true">
+      {PLACE_NAMES.map(([text, x, y, along, tone]) => {
+        const at = (nx: number, ny: number) => {
+          const [sx, sy] = p(nx, ny);
+          let angle = 0;
+          if (along) {
+            const [ax, ay] = p(nx + along[0] * 10, ny + along[1] * 10);
+            angle = (Math.atan2(ay - sy, ax - sx) * 180) / Math.PI;
+            // Keep it readable: westgate reads upward, eastgate downward.
+            if (along[1] && x > 0) angle += 180;
+          }
+          const c = Math.abs(Math.cos((angle * Math.PI) / 180));
+          const s = Math.abs(Math.sin((angle * Math.PI) / 180));
+          const long = text.length * size * 0.55;
+          return { sx, sy, angle, box: boxAt(sx, sy, c * long + s * size, s * long + c * size, 0.5, 0.5) };
+        };
+        const clear = ({ box }: { box: Box }) => inside(box, free) && !covered.some((b) => touches(box, b));
+        // A road name up the screen edge may also sit on the other side of its road.
+        const sides = along?.[1] ? [x, x - Math.sign(x) * 38] : [x];
+        const spots = (along ? SHIFTS : [0]).flatMap((shift) => {
+          const [dx, dy] = along ? [along[0] * shift, along[1] * shift] : [0, 0];
+          // Never across a junction.
+          if (shift && Math.abs(Math.abs(along?.[0] ? x + dx : y + dy) - 200) < 45) return [];
+          return sides.map((side) => at(side + dx, y + dy));
+        });
+        const spot = spots.find(clear);
+        if (!spot) return null;
+        return (
+          <text
+            key={`${text}${x}${y}`}
+            transform={`translate(${spot.sx} ${spot.sy}) rotate(${spot.angle})`}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={size}
+            fontWeight={600}
+            strokeWidth={3.2}
+            strokeLinejoin="round"
+            paintOrder="stroke"
+            style={{ fill: `rgb(var(--map-${tone}))`, stroke: 'rgb(var(--map-halo))' }}
+          >
+            {text}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
+/** North arrow and scale bar, shown on the flat map. */
+function MapFurniture({ scale, insets }: { scale: number; insets: Insets }) {
+  const metres = [200, 100, 50, 20, 10, 5, 2].find((m) => m * scale <= 70) ?? 2;
+  return (
+    <>
+      <div
+        role="img"
+        aria-label="North is up"
+        className="pointer-events-none !absolute flex h-11 w-11 flex-col items-center justify-center rounded-full bg-surface shadow-md"
+        style={{ right: insets.right + 8, top: insets.top + 8 }}
+      >
+        <svg width="12" height="17" viewBox="0 0 12 17" aria-hidden="true">
+          <path d="M6 0l6 17-6-4-6 4z" fill="#d0392b" />
+        </svg>
+        <span className="text-[11px] font-bold leading-none">N</span>
+      </div>
+      <div
+        className="pointer-events-none absolute rounded-md bg-surface px-2 py-1 text-[11px] font-semibold shadow-md"
+        style={{ left: insets.left + 8, bottom: insets.bottom + 8 }}
+      >
+        {metres} m
+        <div className="h-1.5 border-2 border-t-0 border-on-surface" style={{ width: metres * scale }} />
+      </div>
+    </>
+  );
+}
+
 const densityWord = (density: number) => (density < 20 ? 'Free' : density < 40 ? 'Busy' : 'Very busy');
 
-const KEY_ITEMS = ['car', 'motorcycle', 'bus', 'emergency'];
+const KEY_ITEMS: [string, string, number][] = [
+  ['car', 'car5', 5.4], ['motorcycle', 'moto', 3], ['bus', 'bus0', 12.6], ['emergency', 'ambulance', 6.6],
+];
 
 export function MapKey({ className }: { className?: string }) {
+  const uid = `key${useId().replace(/:/g, '')}`;
   return (
-    <ul aria-label="Map key" className={clsx('flex flex-wrap gap-x-gutter-md gap-y-gutter-xs text-label-sm', className)}>
-      {KEY_ITEMS.map((type) => (
+    <ul aria-label="Map key" className={clsx('flex flex-wrap items-center gap-x-gutter-md gap-y-gutter-xs text-label-sm', className)}>
+      {KEY_ITEMS.map(([type, name, long]) => (
         <li key={type} className="flex items-center gap-gutter-xs capitalize">
-          <span
-            className="h-3 w-4 rounded-sm border"
-            style={{ background: bodyFill(type), borderColor: type === 'emergency' ? 'rgb(var(--accent))' : 'rgb(var(--mut))' }}
-          />
+          <svg width={long * 5} height="16" viewBox={`${-long / 2} -1.6 ${long} 3.2`} aria-hidden="true">
+            <VehicleDefs uid={`${uid}${name}`} names={[name]} />
+            <use href={`#${uid}${name}-${name}`} />
+          </svg>
           {type}
         </li>
       ))}
@@ -134,7 +230,23 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [selected, setSelected] = useState<string | null>(null);
-  const positions = useSmoothPositions(vehicles);
+  const uid = `map${useId().replace(/:/g, '')}`;
+  const compact = size.width > 0 && size.width < 640;
+  const arts = useMemo(
+    () => new Map(vehicles.map((v) => [v.vehicle_id, artFor(v.vehicle_id, String(v.vehicle_type), v.sumo_type_id, compact)])),
+    [vehicles, compact],
+  );
+  const targets = useMemo(
+    () => layout(vehicles.map((v) => ({
+      id: v.vehicle_id,
+      lane: v.lane_id,
+      x: v.position_x ?? 0,
+      y: v.position_y ?? 0,
+      length: drawnLength(arts.get(v.vehicle_id) as Art),
+    }))),
+    [vehicles, arts],
+  );
+  const positions = useSmoothPositions(targets);
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
 
@@ -161,50 +273,162 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
 
   const active = emergency?.active_vehicles?.[0];
   const activePos = active ? positions.get(active.vehicle_id) : undefined;
-  const follow = mode === 'follow' && activePos ? placeOnRoad(activePos.x, activePos.y) : null;
-  const fx = follow ? Math.round(follow.x / 4) * 4 : 0;
-  const fy = follow ? Math.round(follow.y / 4) * 4 : 0;
+  const follow = mode === 'follow' && activePos ? activePos : null;
+  const fx = follow ? follow.x : 0;
+  const fy = follow ? follow.y : 0;
+
+  const freeW = Math.max(200, size.width - insets.left - insets.right);
+  const freeH = Math.max(200, size.height - insets.top - insets.bottom);
+  const fit = Math.min(freeW / 440, freeH / 440);
+  const zoom = useMapZoom(box, {
+    cx: insets.left + freeW / 2,
+    cy: insets.top + freeH / 2,
+    width: freeW,
+    height: freeH,
+    unit: fit,
+    following: follow !== null,
+  });
 
   const view: View = useMemo(() => {
     const { width, height } = size;
-    const freeW = Math.max(200, width - insets.left - insets.right);
-    const freeH = Math.max(200, height - insets.top - insets.bottom);
-    const fit = Math.min(freeW / 580, freeH / 540);
     return {
       width,
       height,
-      scale: fit * (follow ? 1.7 : 1),
-      cx: insets.left + freeW / 2,
-      cy: insets.top + freeH / 2,
-      tilt: mode === '2d' ? 0 : 38,
+      scale: fit * (follow ? 3.4 : 1) * zoom.k,
+      // Zoom and drag only resize and slide the picture, so everything drawn with p stays in step.
+      cx: insets.left + freeW / 2 + zoom.x,
+      cy: insets.top + freeH / 2 + zoom.y,
+      // Following is top down, like the flat map.
+      tilt: mode === '2d' || follow ? 0 : 38,
       tx: fx,
       ty: fy,
     };
-  }, [size, insets.left, insets.right, insets.top, insets.bottom, mode, follow !== null, fx, fy]);
+  }, [size, insets.left, insets.right, insets.top, insets.bottom, mode, follow !== null, fx, fy, zoom.k, zoom.x, zoom.y]);
 
   const p = useMemo(() => projector(view), [view]);
-  const compact = size.width < 640;
+  // Top down, moving the camera only slides the picture, and so does dragging. So the scene is
+  // drawn for the nearest 40 m or 100 px step and slid the rest of the way, not rebuilt each frame.
+  const sx = Math.round(fx / 40) * 40;
+  const sy = Math.round(fy / 40) * 40;
+  const slideX = zoom.x - Math.round(zoom.x / 100) * 100;
+  const slideY = zoom.y - Math.round(zoom.y / 100) * 100;
+  const sceneCx = view.cx - slideX;
+  const sceneCy = view.cy - slideY;
+  const sceneView = useMemo(
+    () => ({ ...view, cx: sceneCx, cy: sceneCy, tx: sx, ty: sy }),
+    [view.width, view.height, view.scale, sceneCx, sceneCy, view.tilt, sx, sy],
+  );
   const signalFor = (id: string) => signals?.signals.find((s) => s.junction_id === id);
   const chosen = intersections.find((i) => i.id === selected);
 
-  // Ambulance route to the junction it is driving into.
+  // Priority route: along the ambulance lane to just past the junction it is driving into.
   const targetId = active ? junctionFor(active.junction_id ?? active.lane_id) : undefined;
-  const corridor = (() => {
-    if (!activePos || !targetId) return null;
-    const from = placeOnRoad(activePos.x, activePos.y);
+  const route = (() => {
+    if (!active || !activePos || !targetId) return null;
+    const { x, y, hx, hy } = activePos;
     const [jx, jy] = JUNCTION_XY[targetId];
-    const a = p(from.x, from.y, 1);
-    const b = p(from.vertical ? from.x : jx, from.vertical ? jy : from.y, 1);
-    return { x1: a[0], y1: a[1], x2: b[0], y2: b[1] };
+    const ahead = (jx - x) * hx + (jy - y) * hy;
+    const length = Math.max(0, ahead) + 24;
+    const at = (d: number) => p(x + hx * d, y + hy * d, 0.5);
+    const [x1, y1] = at(-drawnLength(arts.get(active.vehicle_id) ?? artFor('', 'emergency')) * activePos.k);
+    const [x2, y2] = at(length);
+    const chevrons: string[] = [];
+    for (let d = 10; d < length; d += 28) chevrons.push(placeMatrix(p, x + hx * d, y + hy * d, hx, hy, 1, 0.5));
+    return { line: { x1, y1, x2, y2 }, chevrons };
   })();
 
+  // Far vehicles first.
   const drawn = vehicles
-    .map((v) => ({ v, pos: positions.get(v.vehicle_id) }))
-    .filter((d): d is { v: VehicleData; pos: { x: number; y: number } } => Boolean(d.pos))
+    .map((v) => ({ v, pos: positions.get(v.vehicle_id), art: arts.get(v.vehicle_id) }))
+    .filter((d): d is { v: (typeof vehicles)[number]; pos: Pose; art: Art } => Boolean(d.pos && d.art))
     .sort((a, b) => b.pos.y - a.pos.y);
 
+  const halo = activePos
+    ? (() => {
+        const half = (drawnLength(arts.get(active?.vehicle_id ?? '') ?? artFor('', 'emergency')) * activePos.k) / 2;
+        return p(activePos.x - activePos.hx * half, activePos.y - activePos.hy * half, 2);
+      })()
+    : null;
+
+  // The part of the map no header or panel covers.
+  const free: Box = { left: insets.left, top: insets.top, right: size.width - insets.right, bottom: size.height - insets.bottom };
+
+  // Zoom buttons: halfway down the right of the free area, clear of the corner junctions.
+  const zoomAt = {
+    left: free.right - ZOOM_CONTROLS.width - 8,
+    top: (free.top + free.bottom - ZOOM_CONTROLS.height) / 2,
+  };
+  const zoomBox = boxAt(zoomAt.left, zoomAt.top, ZOOM_CONTROLS.width, ZOOM_CONTROLS.height, 0, 0);
+
+  // One line pills at the outer side of each junction, or the nearest side with room.
+  const pills: { j: (typeof intersections)[number]; name: string; note: string; at: Box }[] = [];
+  intersections.forEach((j) => {
+    const xy = JUNCTION_XY[j.id];
+    if (!xy) return;
+    const name = compact ? j.id.slice(-1) : j.name;
+    const note = compact ? '' : j.congestion_status === 'CONGESTED' ? 'Congested' : PHASE_WORD[j.signal];
+    const widthOf = (text: string) => (compact ? 44 : (name.length + text.length) * 7.7 + 56);
+    const outX = Math.sign(xy[0]);
+    const outY = Math.sign(xy[1]);
+    const spot = (sx: number, sy: number, width: number) => {
+      const [x, y] = p(xy[0] + sx * 15, xy[1] + sy * 15, 0);
+      // World north is up the screen.
+      return boxAt(x, y, width, 44, sx < 0 ? 1 : 0, sy > 0 ? 1 : 0);
+    };
+    const triesFor = (text: string) =>
+      [[outX, outY], [outX, -outY], [-outX, outY], [-outX, -outY]].map(([sx, sy]) => spot(sx, sy, widthOf(text)));
+    const fits = (b: Box) => inside(b, free) && !touches(b, zoomBox) && !pills.some((pill) => touches(b, pill.at));
+    // Following, pills stay with their junctions and may leave the screen.
+    const full = follow ? undefined : triesFor(note).find(fits);
+    // On a short screen the light word is left out before two names may overlap. A jam is always written.
+    const short = follow || full || note === 'Congested' ? undefined : triesFor('').find(fits);
+    pills.push({ j, name, note: short ? '' : note, at: full ?? short ?? triesFor(note)[0] });
+  });
+
+  // The ambulance label: outside the loop, or inside it if a pill is already there.
+  const tag = (() => {
+    if (!active || !activePos || !halo) return null;
+    const text = `${KIND_WORD[active.vehicle_type] ?? 'Emergency'} priority`;
+    const width = text.length * 7.4 + 16;
+    // Kept whole when the ambulance is near the side of a narrow screen.
+    const x =
+      halo[0] < free.left - 30 || halo[0] > free.right + 30
+        ? halo[0]
+        : Math.max(free.left + width / 2 + 4, Math.min(free.right - width / 2 - 4, halo[0]));
+    const spot = (up: boolean) => boxAt(x, halo[1] + (up ? -13 : 13) * view.scale, width, 24, 0.5, up ? 1 : 0);
+    const outer = spot(activePos.y > 0);
+    const at = pills.some((pill) => touches(outer, pill.at)) ? spot(activePos.y <= 0) : outer;
+    return { text, at };
+  })();
+  const covered = [zoomBox, ...pills.map((pill) => pill.at), ...(tag ? [tag.at] : [])];
+  if (mode === '2d') {
+    covered.push(boxAt(free.right - 8, free.top + 8, 44, 44, 1, 0)); // north arrow
+    covered.push(boxAt(free.left + 8, free.bottom - 8, 86, 36, 0, 1)); // scale bar
+  }
+  // The header and switch leave a little of their insets unused.
+  const room: Box = {
+    left: Math.max(0, free.left - 10),
+    top: free.top - 10,
+    right: Math.min(size.width, free.right + 10),
+    bottom: free.bottom + 10,
+  };
+
   return (
-    <div ref={box} className={clsx('relative h-full w-full overflow-hidden', className)}>
+    // Clipped, not hidden: focusing a junction button that is off the map must not scroll it.
+    <div
+      ref={box}
+      tabIndex={0}
+      role="group"
+      aria-label="Map. Plus and minus zoom, 0 resets, arrow keys move when zoomed in."
+      {...zoom.handlers}
+      className={clsx(
+        'group relative h-full w-full select-none overflow-clip focus:outline-none',
+        zoom.canDrag && (zoom.dragging ? 'cursor-grabbing' : 'cursor-grab'),
+        className,
+      )}
+      // One finger scrolls the page until there is something to drag.
+      style={{ touchAction: zoom.canDrag ? 'none' : 'pan-y' }}
+    >
       {size.width > 0 && (
         <>
           <svg
@@ -214,16 +438,41 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
             role="img"
             aria-label={`Live map of 4 junctions with ${vehicles.length} vehicles`}
           >
-            <Scene view={view} />
-            {corridor && (
-              <g style={{ stroke: 'rgb(var(--accent))' }} strokeLinecap="round">
-                <line {...corridor} strokeWidth={20 * view.scale} opacity={0.3} />
-                <line {...corridor} strokeWidth={7 * view.scale} />
+            <VehicleDefs uid={uid} />
+            <rect width={size.width} height={size.height} style={{ fill: 'rgb(var(--map-ground))' }} />
+            <g pointerEvents="none" transform={`translate(${(sx - fx) * view.scale + slideX} ${(fy - sy) * view.scale + slideY})`}>
+              <Scene view={sceneView} />
+            </g>
+            <g pointerEvents="none">
+              <PlaceNames p={p} scale={view.scale} free={room} covered={covered} />
+            </g>
+            {route && (
+              <g aria-hidden="true" fill="none" strokeLinecap="round">
+                <line {...route.line} stroke="#1668e3" strokeWidth={7.4 * view.scale} opacity={0.28} />
+                <line {...route.line} stroke="#1668e3" strokeWidth={4.6 * view.scale} opacity={0.85} />
+                {route.chevrons.map((m) => (
+                  <path key={m} d="M-1.5 -1.8L.6 0L-1.5 1.8" transform={m} stroke="#fff" strokeWidth={0.8} />
+                ))}
               </g>
             )}
-            {drawn.map(({ v, pos }) => (
-              <VehicleShape key={v.vehicle_id} p={p} v={v} x={pos.x} y={pos.y} scale={view.scale} />
+            {[VehicleUnder, Vehicle].map((Layer, i) => (
+              <g key={i}>
+                {drawn.map(({ v, pos, art }) => (
+                  <Layer key={v.vehicle_id} p={p} uid={uid} art={art} id={v.vehicle_id} speed={v.speed} x={pos.x} y={pos.y} hx={pos.hx} hy={pos.hy} k={pos.k} />
+                ))}
+              </g>
             ))}
+            {halo && (
+              <circle
+                cx={halo[0]}
+                cy={halo[1]}
+                r={11.5 * view.scale}
+                fill="none"
+                stroke="#1668e3"
+                strokeWidth={2}
+                strokeDasharray="5 4"
+              />
+            )}
             {intersections.map((j) =>
               JUNCTION_XY[j.id] ? (
                 <SignalPole key={j.id} p={p} x={JUNCTION_XY[j.id][0]} y={JUNCTION_XY[j.id][1]} phase={j.signal} scale={view.scale} />
@@ -231,54 +480,73 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
             )}
           </svg>
 
-          {intersections.map((j) => {
-            const xy = JUNCTION_XY[j.id];
-            if (!xy) return null;
-            const leftSide = xy[0] < 0;
-            const topSide = xy[1] > 0;
-            const [left, top] = p(xy[0] + (leftSide ? 46 : -46), xy[1] + (topSide ? -46 : 46), 0);
-            const sig = signalFor(j.id);
-            return (
-              <button
-                key={j.id}
-                type="button"
-                onClick={(e) => {
-                  opener.current = e.currentTarget;
-                  setSelected(j.id === selected ? null : j.id);
-                }}
-                aria-expanded={j.id === selected}
-                aria-label={`${j.name}: ${PHASE_WORD[j.signal]} light, ${j.vehicle_count} vehicles`}
-                className="glass !absolute min-h-[44px] whitespace-nowrap rounded-md px-gutter-md py-gutter-sm text-left text-label-sm"
-                style={{ left, top, transform: `translate(${leftSide ? '0' : '-100%'}, ${topSide ? '0' : '-100%'})` }}
-              >
-                <span className="block font-bold">{compact ? j.id.slice(-1) : j.name}</span>
-                <span className="flex items-center gap-gutter-sm">
-                  <span className="h-3 w-3 rounded-full" style={{ background: `rgb(var(--${PHASE_VAR[j.signal]}))` }} />
-                  {compact ? '' : PHASE_WORD[j.signal]} {sig ? `${Math.round(sig.duration_seconds)} s${compact ? '' : ' phase'}` : ''}
-                </span>
-                {!compact && <span className="block text-on-surface-variant">{densityWord(j.density)} road</span>}
-                {j.congestion_status === 'CONGESTED' && <span className="block font-bold text-status-high-text">Congested</span>}
-              </button>
-            );
-          })}
-
-          {active && activePos && (() => {
-            const at = placeOnRoad(activePos.x, activePos.y);
-            const [left, top] = p(at.x, at.y + 30, 0);
-            return (
-              <span
-                className="glass !absolute pointer-events-none whitespace-nowrap rounded-md px-gutter-sm py-gutter-xs text-label-sm font-bold text-primary"
-                style={{ left, top, transform: 'translate(-50%, -100%)' }}
-              >
-                {active.vehicle_type === 'UNKNOWN' ? 'Emergency' : active.vehicle_type.charAt(0) + active.vehicle_type.slice(1).toLowerCase()}
+          {pills.map(({ j, name, note, at }) => (
+            <button
+              key={j.id}
+              type="button"
+              onClick={(e) => {
+                opener.current = e.currentTarget;
+                setSelected(j.id === selected ? null : j.id);
+              }}
+              aria-expanded={j.id === selected}
+              aria-label={`${j.name}: ${PHASE_WORD[j.signal]} light, ${j.vehicle_count} vehicles, ${densityWord(j.density)} road`}
+              className="absolute flex h-11 items-center whitespace-nowrap rounded-[var(--r-control)]"
+              // The side nearest the junction stays put, whatever the text measures.
+              style={{
+                top: at.top,
+                left: (at.left + at.right) / 2 < p(...JUNCTION_XY[j.id])[0] ? at.right : at.left,
+                transform: (at.left + at.right) / 2 < p(...JUNCTION_XY[j.id])[0] ? 'translateX(-100%)' : undefined,
+              }}
+            >
+              <span className="flex min-w-[44px] items-center justify-center gap-gutter-xs rounded-[var(--r-control)] bg-surface px-3 py-1 text-label-sm shadow-md">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: `rgb(var(--${PHASE_VAR[j.signal]}))` }} />
+                <span className="font-bold">{name}</span>
+                {note && (
+                  <span className={j.congestion_status === 'CONGESTED' ? 'font-bold text-status-high-text' : 'text-on-surface-variant'}>{note}</span>
+                )}
               </span>
-            );
-          })()}
+            </button>
+          ))}
+
+          {tag && (
+            <span
+              className="pointer-events-none absolute whitespace-nowrap rounded-md px-gutter-sm py-gutter-xs text-label-sm font-bold text-white"
+              style={{ left: (tag.at.left + tag.at.right) / 2, top: tag.at.top, transform: 'translateX(-50%)', background: '#1668e3' }}
+            >
+              {tag.text}
+            </span>
+          )}
+
+          {mode === '2d' && <MapFurniture scale={view.scale} insets={insets} />}
+
+          <ZoomControls
+            style={zoomAt}
+            onIn={zoom.zoomIn}
+            onOut={zoom.zoomOut}
+            onReset={zoom.reset}
+            canIn={zoom.k < MAX_ZOOM}
+            canOut={zoom.k > MIN_ZOOM}
+            canReset={zoom.k !== 1 || zoom.x !== 0 || zoom.y !== 0}
+          />
+
+          <p
+            role="status"
+            className="pointer-events-none absolute flex justify-center"
+            style={{ left: free.left, width: free.right - free.left, top: free.top + 8 }}
+          >
+            {zoom.hint && <span className="rounded-[var(--r-control)] bg-surface px-3 py-2 text-label-sm font-bold shadow-md">{ZOOM_HINT}</span>}
+          </p>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute hidden rounded-lg border-2 border-primary group-focus-visible:block"
+            style={{ left: free.left, top: free.top, width: free.right - free.left, height: free.bottom - free.top }}
+          />
         </>
       )}
 
       {chosen && (
-        <div role="dialog" aria-label={junctionName(chosen.id)} className="glass !absolute left-1/2 top-1/2 z-20 w-64 -translate-x-1/2 -translate-y-1/2 rounded-lg p-gutter-md">
+        <div data-map-ui role="dialog" aria-label={junctionName(chosen.id)} className="glass !absolute left-1/2 top-1/2 z-20 w-64 -translate-x-1/2 -translate-y-1/2 rounded-lg p-gutter-md">
           <div className="flex items-center justify-between gap-gutter-sm">
             <strong>{chosen.name}</strong>
             <button ref={closeButton} type="button" onClick={() => setSelected(null)} aria-label="Close" className="inline-flex h-11 w-11 items-center justify-center rounded-full">
@@ -287,9 +555,15 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
           </div>
           <dl className="grid grid-cols-2 gap-y-gutter-xs text-label-sm">
             <dt>Light</dt><dd className="text-right font-bold">{PHASE_WORD[chosen.signal]}</dd>
+            {signalFor(chosen.id) && (
+              <>
+                <dt>Phase length</dt><dd className="text-right font-bold">{Math.round(signalFor(chosen.id)!.duration_seconds)} s</dd>
+              </>
+            )}
             <dt>Status</dt><dd className="text-right font-bold">{chosen.congestion_status === 'CONGESTED' ? 'Congested' : 'Clear'}</dd>
             <dt>Vehicles</dt><dd className="text-right font-bold">{chosen.vehicle_count}</dd>
             <dt>Density</dt><dd className="text-right font-bold">{chosen.density.toFixed(1)} per km</dd>
+            <dt>Road</dt><dd className="text-right font-bold">{densityWord(chosen.density)}</dd>
           </dl>
         </div>
       )}

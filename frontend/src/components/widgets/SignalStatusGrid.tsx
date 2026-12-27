@@ -40,7 +40,7 @@ export default function SignalStatusGrid() {
   return (
     <section aria-labelledby="signal-control-title">
       <h2 id="signal-control-title" className="text-headline-md">Signal control</h2>
-      <p className="mt-gutter-xs text-label-sm text-on-surface-variant">
+      <p className="mt-gutter-xs text-on-surface-variant">
         Live light status. Seconds show the full phase length.
       </p>
 
@@ -58,18 +58,18 @@ export default function SignalStatusGrid() {
             const sig = signals?.signals.find((s) => s.junction_id === intersection.id);
             const congested = intersection.congestion_status === 'CONGESTED';
             return (
-              <li key={intersection.id} className="min-w-0 border-t border-outline-variant py-gutter-md">
+              <li key={intersection.id} className="row min-w-0 border-t border-outline-variant py-gutter-md">
                 <div className="flex items-start justify-between gap-gutter-md">
                   <div className="min-w-0">
                     <h3 className="text-title-md">{intersection.name}</h3>
-                    <p className="text-label-sm text-on-surface-variant">
+                    <p className="text-on-surface-variant">
                       Junction {intersection.id.replace('junction', '')}
                     </p>
                   </div>
                   {sig && (
                     <p className="shrink-0 text-right">
-                      <span className="block text-headline-md tabular-nums">{Math.round(sig.duration_seconds)} s</span>
-                      <span className="block text-label-sm text-on-surface-variant">phase length</span>
+                      <span className="block text-headline-md">{Math.round(sig.duration_seconds)} s</span>
+                      <span className="block text-on-surface-variant">phase length</span>
                     </p>
                   )}
                 </div>
@@ -84,13 +84,13 @@ export default function SignalStatusGrid() {
                   </span>
                 </div>
 
-                <p className="mt-gutter-xs text-label-sm tabular-nums text-on-surface-variant">
+                <p className="mt-gutter-xs tabular-nums text-on-surface-variant">
                   {intersection.vehicle_count} vehicles, {intersection.density.toFixed(1)} per km
                   {sig && `, ${sig.density_level.toLowerCase()} density`}
                 </p>
 
                 {sig?.reason && (
-                  <p className="mt-gutter-xs break-words text-label-sm text-on-surface-variant">
+                  <p className="mt-gutter-xs break-words text-on-surface-variant">
                     {plainReason(sig.reason)}
                   </p>
                 )}
