@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTraffic } from '../../context/TrafficContext';
+import { useDrawOnce } from '../../hooks/useDrawOnce';
 import StateMessage from '../ui/StateMessage';
 import {
   AreaChart,
@@ -21,6 +22,7 @@ interface SpeedHistoryPoint {
 export default function SpeedDistribution() {
   const { kpis, isLoading, connectionStatus } = useTraffic();
   const [history, setHistory] = useState<SpeedHistoryPoint[]>([]);
+  const drawing = useDrawOnce(history.length > 1);
 
   useEffect(() => {
     if (!kpis) return;
@@ -102,6 +104,8 @@ export default function SpeedDistribution() {
               />
               <Area
                 type="monotone"
+                isAnimationActive={drawing}
+                animationDuration={450}
                 dataKey="speed"
                 name="Average speed (m/s)"
                 stroke="rgb(var(--accent))"

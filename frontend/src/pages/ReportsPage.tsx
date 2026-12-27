@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTraffic } from '../context/TrafficContext';
 import { fetchPerformance, fetchPerformanceHistory, fetchDensityHistory, fetchJunctionLoad, fetchControllerMode, fetchActiveModel } from '../services/api';
+import { useDrawOnce } from '../hooks/useDrawOnce';
+import Collapse from '../components/ui/Collapse';
 import { junctionName, JUNCTION_LANES } from '../utils/junctions';
 import { laneName } from '../utils/labels';
 import type { PerformanceResponse, PerformanceSnapshot, DensityReading, DensityHistoryParams, DensityLevel, JunctionLoad } from '../types/traffic';
@@ -41,6 +43,7 @@ function Trend({ title, data, lines }: {
   data: Record<string, string | number>[];
   lines: { key: string; colour: string; dash?: string }[];
 }) {
+  const drawing = useDrawOnce(data.length > 1);
   return (
     <Card title={title} className="min-w-0">
       <div className="h-[240px] w-full">
@@ -52,7 +55,7 @@ function Trend({ title, data, lines }: {
             <Tooltip contentStyle={tooltipStyle} />
             {lines.length > 1 && <Legend wrapperStyle={{ fontSize: '14px', color: 'rgb(var(--mut))' }} />}
             {lines.map((l) => (
-              <Line key={l.key} type="monotone" dataKey={l.key} stroke={l.colour} strokeWidth={2} strokeDasharray={l.dash} />
+              <Line key={l.key} isAnimationActive={drawing} animationDuration={450} type="monotone" dataKey={l.key} stroke={l.colour} strokeWidth={2} strokeDasharray={l.dash} />
             ))}
           </LineChart>
         </ResponsiveContainer>
@@ -90,6 +93,7 @@ export default function ReportsPage() {
   const activeWindow = useRef(timeWindow);
   activeWindow.current = timeWindow;
   const { kpis } = useTraffic();
+  const historyOpened = useRef(false);
 
   // Raw tick history panel state
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
@@ -501,13 +505,13 @@ export default function ReportsPage() {
       </section>
 
       {/* Raw history, closed until asked for */}
-      <section aria-labelledby="history-title" className="flex flex-col gap-gutter-md border-t border-outline-variant pt-gutter-md">
+      <section aria-labelledby="history-title" className="flex flex-col border-t border-outline-variant pt-gutter-md">
         <h2 id="history-title">
           <button
             type="button"
             id="raw-tick-history-toggle"
             aria-expanded={historyOpen}
-            onClick={() => setHistoryOpen(!historyOpen)}
+            onClick={() => { historyOpened.current = true; setHistoryOpen(!historyOpen); }}
             className="flex min-h-[48px] w-full items-center justify-between gap-gutter-md text-left"
           >
             <span>
@@ -518,8 +522,9 @@ export default function ReportsPage() {
           </button>
         </h2>
 
-        {historyOpen && (
-          <>
+        <Collapse open={historyOpen}>
+        {historyOpened.current && (
+          <div className="flex flex-col gap-gutter-md p-gutter-xs pt-gutter-md">
             <div className="flex flex-wrap gap-gutter-sm">
               {([['performance', 'System readings'], ['density', 'Lane readings']] as const).map(([tab, label]) => (
                 <button
@@ -622,8 +627,9 @@ export default function ReportsPage() {
                 ))}
               </>
             )}
-          </>
+          </div>
         )}
+        </Collapse>
       </section>
     </div>
   );

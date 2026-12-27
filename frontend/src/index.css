@@ -193,20 +193,59 @@
   border-radius: 8px;
 }
 
-/* Soft entrance for pages and panels. */
+/* Motion. `translate` and `scale` are used so they never fight Tailwind transforms. */
 @keyframes enter {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; translate: 0 24px; }
+  to { opacity: 1; translate: none; }
 }
-.enter { animation: enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.enter-2 { animation-delay: 0.12s; }
-.enter-3 { animation-delay: 0.24s; }
+@keyframes grow {
+  from { scale: 0 1; }
+}
+.enter,
+.stagger > * > * { animation: enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.enter-2 { animation-delay: 0.05s; }
+.enter-3 { animation-delay: 0.12s; }
+.stagger > * > :nth-child(2) { animation-delay: 0.04s; }
+.stagger > * > :nth-child(3) { animation-delay: 0.08s; }
+.stagger > * > :nth-child(4) { animation-delay: 0.12s; }
+.stagger > * > :nth-child(n + 5) { animation-delay: 0.16s; }
+
+.reveal { opacity: 0; translate: 0 32px; transition: opacity 0.3s ease-out, translate 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal-in { opacity: 1; translate: none; }
+
+.bar-grow { transform-origin: left; transition: width 0.3s ease-out; animation: grow 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Press and hover feedback. */
+button, a, select, input, summary {
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s, filter 0.12s, scale 0.1s ease-out;
+}
+button:not(:disabled):active, a:active { scale: 0.96; }
+:is(button, a).bg-primary:not(:disabled):hover { filter: brightness(1.12); box-shadow: 0 8px 16px -8px rgb(var(--accent) / 0.7); }
+
+/* Expand and collapse. */
+.collapse-box {
+  display: grid;
+  grid-template: 0fr / minmax(0, 1fr);
+  visibility: hidden;
+  transition: grid-template-rows 0.2s ease, visibility 0.2s;
+}
+.collapse-box[data-open='true'] { grid-template-rows: 1fr; visibility: visible; }
+.collapse-box > * { min-height: 0; overflow: hidden; }
+
+details { interpolate-size: allow-keywords; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size 0.2s ease, content-visibility 0.2s allow-discrete; }
+details[open]::details-content { block-size: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter { animation: none !important; }
+  .enter, .stagger > * > *, .bar-grow { animation: none !important; }
+  .reveal { opacity: 1; translate: none; }
+  button:active, a:active { scale: none !important; }
+  details::details-content { transition: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

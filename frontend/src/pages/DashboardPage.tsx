@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Siren } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Siren } from 'lucide-react';
 import { useTraffic } from '../context/TrafficContext';
 import AddCarsPanel from '../components/widgets/AddCarsPanel';
 import LiveMap, { MapKey, type MapMode } from '../components/map/LiveMap';
@@ -12,16 +12,44 @@ import OccupancyChart from '../components/widgets/OccupancyChart';
 import VehicleClassChart from '../components/widgets/VehicleClassChart';
 import VehicleTable from '../components/widgets/VehicleTable';
 import ControlModePanel from '../components/widgets/ControlModePanel';
+import Collapse from '../components/ui/Collapse';
+import Reveal from '../components/ui/Reveal';
+import Tween from '../components/ui/Tween';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { junctionFor, junctionName, JUNCTION_NAMES } from '../utils/junctions';
 
 const primaryButton =
   'mt-gutter-md flex min-h-[48px] w-full items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg text-label-lg text-on-primary';
 
+const LIGHTS_KEY = 'intelliroads_overview_lights';
+
+// Open on large screens, closed on phones, unless the user chose before.
+function startOpen() {
+  try {
+    const saved = localStorage.getItem(LIGHTS_KEY);
+    if (saved) return saved === 'open';
+  } catch {
+    /* storage blocked */
+  }
+  return window.innerWidth >= 640;
+}
+
 export default function DashboardPage() {
   const { emergency, intersections, signals, kpis, connectionStatus, isLoading, lastUpdate } = useTraffic();
   const [mode, setMode] = useState<MapMode>('3d');
   const wide = useMediaQuery('(min-width: 1280px)');
+
+  const [lightsOpen, setLightsOpen] = useState(startOpen);
+  const [lights, setLights] = useState({ label: '', unreadable: false });
+  const showLights = useCallback((label: string, unreadable: boolean) => setLights({ label, unreadable }), []);
+  const toggleLights = () => {
+    setLightsOpen(!lightsOpen);
+    try {
+      localStorage.setItem(LIGHTS_KEY, lightsOpen ? 'min' : 'open');
+    } catch {
+      /* storage blocked: the choice lasts for this visit only */
+    }
+  };
 
   const ambulance = emergency?.active_vehicles?.[0];
   // Inside a junction the lane id is internal, so prefer the junction the server reports.
@@ -50,20 +78,21 @@ export default function DashboardPage() {
 
   return (
     <>
-      <section aria-label="Live overview" className="relative flex flex-col xl:h-screen xl:min-h-[720px]">
+      <section aria-label="Live overview" className="relative flex flex-col xl:h-screen xl:min-h-[560px]">
         <div className="relative h-[64vh] min-h-[440px] xl:absolute xl:inset-0 xl:h-full">
-          <LiveMap mode={mode} insets={wide ? { left: 320, right: 344, top: 88, bottom: 72 } : { left: 0, right: 0, top: 88, bottom: 56 }} />
+          <LiveMap mode={mode} insets={wide ? { left: 320, right: lightsOpen ? 344 : 64, top: 88, bottom: 72 } : { left: 0, right: 0, top: 88, bottom: 56 }} />
           <MapModeSwitch
             mode={mode}
             onChange={setMode}
             canFollow={Boolean(ambulance)}
-            className="!absolute bottom-gutter-sm left-1/2 z-10 -translate-x-1/2 xl:bottom-gutter-md"
+            className="enter !absolute bottom-gutter-sm left-1/2 z-10 -translate-x-1/2 xl:bottom-gutter-md"
           />
         </div>
 
         <div className="relative z-10 flex flex-col gap-gutter-md p-gutter-sm xl:contents">
-          <div className="glass rounded-xl p-gutter-lg xl:!absolute xl:left-gutter-md xl:top-24 xl:w-72">
-            <h1 className="text-headline-lg">{headline}</h1>
+          <div className="contents xl:pointer-events-none xl:absolute xl:bottom-gutter-md xl:left-gutter-md xl:top-24 xl:flex xl:w-72 xl:flex-col xl:justify-between xl:gap-gutter-sm">
+          <div className="enter glass rounded-xl p-gutter-lg xl:pointer-events-auto xl:min-h-0 xl:overflow-y-auto xl:[@media(max-height:760px)]:p-gutter-md">
+            <h1 className="text-headline-lg xl:[@media(max-height:760px)]:text-headline-md">{headline}</h1>
             {ambulance ? (
               <>
                 <p className="mt-gutter-sm text-on-surface-variant">
@@ -94,34 +123,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="glass rounded-xl p-gutter-md xl:!absolute xl:right-gutter-md xl:top-24 xl:w-[312px]">
-            <ControlModePanel />
-            <ul className="mt-gutter-sm">
-              {intersections.map((i) => {
-                const sig = signals?.signals.find((s) => s.junction_id === i.id);
-                const word = i.signal.charAt(0) + i.signal.slice(1).toLowerCase();
-                const colour = i.signal === 'GREEN' ? 'bg-status-low' : i.signal === 'RED' ? 'bg-status-high' : 'bg-status-medium';
-                return (
-                  <li key={i.id} className="flex justify-between gap-gutter-sm border-t border-outline-variant py-gutter-sm">
-                    <span>
-                      <span className="block font-bold">{i.name}</span>
-                      <span className="text-label-sm text-on-surface-variant">{i.vehicle_count} vehicles</span>
-                    </span>
-                    <span className="text-right">
-                      <span className="flex items-center justify-end gap-gutter-sm font-bold">
-                        <span className={`h-3 w-3 rounded-full ${colour}`} />
-                        {word}
-                      </span>
-                      {sig && <span className="text-label-sm tabular-nums text-on-surface-variant">{Math.round(sig.duration_seconds)} s phase</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <MapKey className="border-t border-outline-variant pt-gutter-sm" />
-          </div>
-
-          <dl className="glass grid grid-cols-2 gap-gutter-sm rounded-xl p-gutter-md xl:!absolute xl:bottom-gutter-md xl:left-gutter-md xl:w-72">
+          <dl className="enter enter-2 glass order-last grid shrink-0 grid-cols-2 gap-gutter-sm rounded-xl p-gutter-md xl:pointer-events-auto xl:order-none">
             {[
               ['Vehicles', kpis?.total_vehicles, kpis ? `Congestion ${Math.round(kpis.congestion_percentage)}%` : ''],
               ['Average wait', kpis ? `${kpis.average_wait_time.toFixed(1)} s` : undefined, kpis ? `${kpis.average_speed.toFixed(1)} m/s average` : ''],
@@ -130,28 +132,80 @@ export default function DashboardPage() {
             ].map(([label, value, note]) => (
               <div key={label as string}>
                 <dt className="text-label-sm text-on-surface-variant">{label}</dt>
-                <dd className="text-headline-lg tabular-nums">{value ?? '...'}</dd>
+                <dd className="text-headline-lg tabular-nums xl:[@media(max-height:760px)]:text-headline-md"><Tween value={value ?? '...'} /></dd>
                 {note && <dd className="text-label-sm text-on-surface-variant">{note}</dd>}
               </div>
             ))}
           </dl>
+          </div>
+
+          <div
+            className={`enter enter-3 glass self-stretch rounded-xl p-gutter-sm transition-[width] duration-200 xl:!absolute xl:right-gutter-md xl:top-24 xl:flex xl:max-h-[calc(100%-112px)] xl:flex-col xl:self-auto ${lightsOpen ? 'xl:w-[312px]' : 'xl:w-56'}`}
+          >
+            <button
+              type="button"
+              aria-expanded={lightsOpen}
+              aria-controls="lights-panel"
+              onClick={toggleLights}
+              className="flex min-h-[44px] w-full shrink-0 items-center justify-between gap-gutter-sm rounded-full px-gutter-sm text-left text-label-lg hover:bg-on-surface/10"
+            >
+              <span className={`flex items-center gap-gutter-sm ${lights.unreadable ? 'text-status-high-text' : ''}`}>
+                {lights.unreadable && <AlertTriangle size={20} aria-hidden="true" className="shrink-0" />}
+                Lights: {lights.unreadable ? 'unknown' : lights.label || 'loading'}
+              </span>
+              <ChevronDown size={20} aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${lightsOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {!lightsOpen && lights.unreadable && (
+              <span role="alert" className="sr-only">Cannot read the controller mode.</span>
+            )}
+            <div className="min-h-0 overflow-x-hidden xl:overflow-y-auto">
+              <Collapse id="lights-panel" open={lightsOpen}>
+                <div className="p-gutter-xs pt-gutter-sm xl:w-[294px]">
+                <ControlModePanel onStatus={showLights} />
+                <ul className="mt-gutter-sm">
+                  {intersections.map((i) => {
+                    const sig = signals?.signals.find((s) => s.junction_id === i.id);
+                    const word = i.signal.charAt(0) + i.signal.slice(1).toLowerCase();
+                    const colour = i.signal === 'GREEN' ? 'bg-status-low' : i.signal === 'RED' ? 'bg-status-high' : 'bg-status-medium';
+                    return (
+                      <li key={i.id} className="flex justify-between gap-gutter-sm border-t border-outline-variant py-gutter-sm">
+                        <span>
+                          <span className="block font-bold">{i.name}</span>
+                          <span className="text-label-sm text-on-surface-variant">{i.vehicle_count} vehicles</span>
+                        </span>
+                        <span className="text-right">
+                          <span className="flex items-center justify-end gap-gutter-sm font-bold">
+                            <span className={`h-3 w-3 rounded-full ${colour}`} />
+                            {word}
+                          </span>
+                          {sig && <span className="text-label-sm tabular-nums text-on-surface-variant">{Math.round(sig.duration_seconds)} s phase</span>}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <MapKey className="border-t border-outline-variant pt-gutter-sm" />
+                </div>
+              </Collapse>
+            </div>
+          </div>
         </div>
       </section>
 
       <div className="mx-auto flex max-w-[1320px] flex-col gap-gutter-lg px-gutter-md pb-24 pt-gutter-lg lg:px-gutter-lg lg:pb-gutter-xl">
-        <AddCarsPanel />
-        <div className="grid grid-cols-1 items-start gap-gutter-md xl:grid-cols-12">
+        <Reveal><AddCarsPanel /></Reveal>
+        <Reveal className="grid grid-cols-1 items-start gap-gutter-md xl:grid-cols-12">
           <div className="xl:col-span-8"><SignalStatusGrid /></div>
           <div className="xl:col-span-4"><CongestionAlerts /></div>
-        </div>
-        <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
+        </Reveal>
+        <Reveal className="grid grid-cols-1 gap-gutter-md xl:grid-cols-2">
           <DensityChart />
           <OccupancyChart />
-        </div>
-        <div className="grid grid-cols-1 gap-gutter-md xl:grid-cols-12">
+        </Reveal>
+        <Reveal className="grid grid-cols-1 gap-gutter-md xl:grid-cols-12">
           <div className="xl:col-span-4"><VehicleClassChart /></div>
           <div className="min-w-0 xl:col-span-8"><VehicleTable /></div>
-        </div>
+        </Reveal>
       </div>
     </>
   );

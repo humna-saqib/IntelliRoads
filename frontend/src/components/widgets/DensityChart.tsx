@@ -43,7 +43,7 @@ export default function DensityChart() {
                   <span className={level.text}>{level.word}</span>
                 </div>
                 <div aria-hidden="true" className="relative mt-gutter-xs h-2 overflow-hidden rounded-full bg-on-surface/10">
-                  <div className={`h-full rounded-full ${level.fill}`} style={{ width: `${(l.density / max) * 100}%` }} />
+                  <div className={`bar-grow h-full rounded-full ${level.fill}`} style={{ width: `${(l.density / max) * 100}%` }} />
                   {[20, 40].map((mark) => (
                     <span key={mark} className="absolute inset-y-0 w-0.5 bg-on-surface/40" style={{ left: `${(mark / max) * 100}%` }} />
                   ))}
