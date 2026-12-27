@@ -52,6 +52,7 @@ from app.environment.signal_safety import (
 )
 from app.models.density import DensityLevel
 from app.models.signal import SignalPhaseType, SignalTiming
+from app.controllers import model_registry
 from app.training.double_dqn import MaskedDoubleDQN
 from app.training.runs import checkpoint_schema
 from app.utils.logger import get_logger
@@ -334,6 +335,12 @@ class FypDQNController:
         )
 
 
+def ai_model_failed(session: Any) -> bool:
+    """True when the main model should drive (live simulator, not switched to legacy) but no controller was built."""
+    wanted = os.environ.get(MODEL_SELECTOR_ENV, "fyp").strip().lower() != "legacy"
+    return wanted and not getattr(session, "mock_mode", True)
+
+
 def try_build_fyp_controller(session: Any, rule_based_controller: Any, mode: ControllerMode = ControllerMode.DQN) -> Optional[FypDQNController]:
     """Build the live FYP controller, or return ``None`` (with the reason logged) so the caller keeps the legacy controller."""
     if os.environ.get(MODEL_SELECTOR_ENV, "fyp").strip().lower() == "legacy":
@@ -343,8 +350,9 @@ def try_build_fyp_controller(session: Any, rule_based_controller: Any, mode: Con
         logger.warning("SUMO is not running (mock mode): the FYP model needs live TraCI data; using the legacy controller.")
         return None
     try:
-        agent, info = load_fyp_model()
-    except FypModelError as exc:
-        logger.warning(f"FYP obs-v2 model not loaded ({exc}); using the legacy controller.")
+        path, sha = model_registry.active_model(DEFAULT_MODEL_PATH, DEFAULT_MODEL_SHA256)
+        agent, info = load_fyp_model(path, sha)
+    except (FypModelError, model_registry.RegistryError) as exc:
+        logger.warning(f"FYP obs-v2 model not loaded ({exc}).")
         return None
     return FypDQNController(session=session, agent=agent, info=info, rule_based_controller=rule_based_controller, mode=mode)
