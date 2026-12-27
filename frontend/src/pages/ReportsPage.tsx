@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTraffic } from '../context/TrafficContext';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { fetchPerformance, fetchPerformanceHistory, fetchDensityHistory, fetchJunctionLoad } from '../services/api';
+import { fetchPerformance, fetchPerformanceHistory, fetchDensityHistory, fetchJunctionLoad, fetchControllerMode, fetchActiveModel } from '../services/api';
 import { junctionName } from '../utils/junctions';
 import type { PerformanceResponse, PerformanceSnapshot, DensityReading, JunctionLoad } from '../types/traffic';
 import Card from '../components/ui/Card';
@@ -45,6 +45,7 @@ export default function ReportsPage() {
 
   const [junctionLoad, setJunctionLoad] = useState<JunctionLoad[] | null>(null);
   const [junctionError, setJunctionError] = useState<boolean>(false);
+  const [aiStatus, setAiStatus] = useState<string>('Checking...');
   const activeWindow = useRef(timeWindow);
   activeWindow.current = timeWindow;
   const { kpis } = useTraffic();
@@ -86,6 +87,21 @@ export default function ReportsPage() {
     }
   };
 
+  const loadAiStatus = async () => {
+    try {
+      const { mode } = await fetchControllerMode();
+      if (mode !== 'DQN') {
+        setAiStatus('Rule based (AI off)');
+        return;
+      }
+      const { model } = await fetchActiveModel();
+      setAiStatus(model.startsWith('legacy') ? 'AI on (old demo model)' : 'AI on (DQN model)');
+    } catch (err) {
+      console.error('Failed to fetch AI status:', err);
+      setAiStatus('Not available');
+    }
+  };
+
   const loadHistoryData = async () => {
     setHistoryLoading(true);
     try {
@@ -111,6 +127,7 @@ export default function ReportsPage() {
     const refresh = () => {
       loadData();
       loadJunctionLoad();
+      loadAiStatus();
     };
     refresh();
     const id = setInterval(refresh, 5000);
@@ -489,7 +506,7 @@ export default function ReportsPage() {
               <span className="text-label-sm text-on-surface-variant">AI Model Status</span>
               <span className="text-label-lg text-primary flex items-center gap-1.5">
                 <CheckCircle2 size={15} aria-hidden="true" />
-                Rule-Based Adaptive
+                {aiStatus}
               </span>
             </div>
           </div>
@@ -514,20 +531,20 @@ export default function ReportsPage() {
           <div className="overflow-x-auto mt-2">
             <table className="w-full text-left border-collapse text-label-sm">
               <thead>
-                <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
-                  <th className="py-3 px-4">Junction</th>
-                  <th className="py-3 px-4 text-right">Avg Wait (s)</th>
-                  <th className="py-3 px-4 text-right">Avg Queued Vehicles</th>
-                  <th className="py-3 px-4 text-right">Avg Density (veh/km)</th>
+                <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase sm:tracking-wider">
+                  <th className="py-3 px-1 sm:px-4">Junction</th>
+                  <th className="py-3 px-1 sm:px-4 text-right">Wait<span className="hidden sm:inline"> Avg</span> (s)</th>
+                  <th className="py-3 px-1 sm:px-4 text-right">Queued<span className="hidden sm:inline"> Vehicles (Avg)</span></th>
+                  <th className="py-3 px-1 sm:px-4 text-right">Density<span className="hidden sm:inline"> Avg (veh/km)</span><span className="block normal-case sm:hidden">veh/km</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-on-surface/10 text-on-surface">
                 {junctionLoad.map((row) => (
                   <tr key={row.junction_id} className="hover:bg-on-surface/5 transition-colors">
-                    <td className="py-3.5 px-4">{junctionName(row.junction_id)}</td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums">{row.avg_waiting_time.toFixed(1)}</td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums">{row.avg_queue_length.toFixed(1)}</td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums">{row.avg_density.toFixed(1)}</td>
+                    <td className="py-3.5 px-1 sm:px-4">{junctionName(row.junction_id)}</td>
+                    <td className="py-3.5 px-1 sm:px-4 text-right font-mono tabular-nums">{row.avg_waiting_time.toFixed(1)}</td>
+                    <td className="py-3.5 px-1 sm:px-4 text-right font-mono tabular-nums">{row.avg_queue_length.toFixed(1)}</td>
+                    <td className="py-3.5 px-1 sm:px-4 text-right font-mono tabular-nums">{row.avg_density.toFixed(1)}</td>
                   </tr>
                 ))}
               </tbody>

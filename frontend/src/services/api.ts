@@ -180,6 +180,10 @@ export async function fetchControllerMode(): Promise<{ mode: ControllerMode }> {
   return apiFetch<{ mode: ControllerMode }>('/rl/mode');
 }
 
+export async function fetchActiveModel(): Promise<{ model: string }> {
+  return apiFetch<{ model: string }>('/rl/model');
+}
+
 export async function setControllerMode(mode: ControllerMode): Promise<{ status: string; mode: ControllerMode }> {
   return apiPost<{ status: string; mode: ControllerMode }>('/rl/mode', { mode });
 }
