@@ -57,6 +57,16 @@ class PerformanceSummary(BaseModel):
     end_sim_time: float = Field(..., ge=0.0)
 
 
+class JunctionLoad(BaseModel):
+    """Measured traffic at one junction over a time window."""
+
+    junction_id: str
+    sample_count: int = Field(..., description="Simulation ticks in the window")
+    avg_waiting_time: float = Field(..., description="Mean wait per vehicle present, seconds")
+    avg_queue_length: float = Field(..., description="Mean number of queued vehicles")
+    avg_density: float = Field(..., description="Mean lane density, vehicles/km")
+
+
 class PerformanceResponse(BaseModel):
     """Full performance payload for the API/dashboard."""
 

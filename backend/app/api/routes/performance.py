@@ -8,7 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.core.state_store import InMemoryStateStore
-from app.models.performance import PerformanceResponse, PerformanceSnapshot
+from app.models.performance import JunctionLoad, PerformanceResponse, PerformanceSnapshot
 from app.services.db_logger import DBLogger
 
 router = APIRouter(prefix="/performance", tags=["performance"])
@@ -87,3 +87,12 @@ async def get_performance_history(
 
     # Fallback: DB logger unavailable — return empty list
     return []
+
+
+@router.get("/junctions", response_model=List[JunctionLoad])
+async def get_junction_load(
+    minutes: int = Query(default=30, ge=1, le=120, description="Window size in minutes"),
+    db_logger: DBLogger = Depends(get_db_logger),
+) -> List[JunctionLoad]:
+    """Measured wait, queue and density per junction."""
+    return await db_logger.get_junction_load(minutes)

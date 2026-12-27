@@ -14,13 +14,13 @@ import json
 import time
 from typing import Dict, List, Optional, Tuple
 
-from app.core.junctions import JUNCTION_LANES
+from app.core.junctions import JUNCTION_LANES, LANE_TO_JUNCTION
 from app.core.database import Database
 from app.models.congestion import CongestionEvent, CongestionResponse
 from app.models.density import DensityReading, DensityResponse
 from app.models.emergency import EmergencyEvent, PriorityOverrideEvent
 from app.models.occupancy import OccupancyResponse
-from app.models.performance import PerformanceSnapshot, PerformanceSummary
+from app.models.performance import JunctionLoad, PerformanceSnapshot, PerformanceSummary
 from app.models.rl import RLExperience, RLStats, STATE_FEATURE_NAMES
 from app.models.signal import SignalResponse
 from app.models.vehicle import VehicleData
@@ -218,6 +218,42 @@ class DBLogger:
             for row_dict in (dict(zip(columns, r)) for r in rows)
         ]
         return list(reversed(summaries))  # oldest first
+
+    async def get_junction_load(self, minutes: int = 30) -> List[JunctionLoad]:
+        """
+        Measured load per junction over the last *minutes* (counted back from
+        now, so old runs never show as current). Junctions without readings
+        are left out.
+        """
+        cases = " ".join("WHEN ? THEN ?" for _ in LANE_TO_JUNCTION)
+        params: List[object] = [value for pair in LANE_TO_JUNCTION.items() for value in pair]
+        params.append(time.time() - minutes * 60)
+        cursor = await self._db.connection.execute(
+            f"""
+            SELECT CASE lane_id {cases} END AS junction_id,
+                   COUNT(DISTINCT timestamp) AS ticks,
+                   SUM(avg_waiting_time * vehicle_count) AS wait_sum,
+                   SUM(vehicle_count) AS vehicles,
+                   SUM(queue_length) AS queued,
+                   AVG(density) AS density
+            FROM density_readings
+            WHERE timestamp >= ?
+            GROUP BY junction_id
+            HAVING junction_id IS NOT NULL
+            ORDER BY junction_id
+            """,
+            tuple(params),
+        )
+        return [
+            JunctionLoad(
+                junction_id=junction_id,
+                sample_count=ticks,
+                avg_waiting_time=round(wait_sum / vehicles, 2) if vehicles else 0.0,
+                avg_queue_length=round(queued / ticks, 2),
+                avg_density=round(density, 2),
+            )
+            for junction_id, ticks, wait_sum, vehicles, queued, density in await cursor.fetchall()
+        ]
 
     async def get_simulation_summary(self) -> Optional[PerformanceSummary]:
         """Aggregate performance metrics across the entire simulation run so far."""

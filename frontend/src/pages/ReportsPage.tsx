@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useTraffic } from '../context/TrafficContext';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { fetchPerformance, fetchPerformanceHistory, fetchDensityHistory } from '../services/api';
-import type { PerformanceResponse, PerformanceSnapshot, DensityReading } from '../types/traffic';
+import { fetchPerformance, fetchPerformanceHistory, fetchDensityHistory, fetchJunctionLoad } from '../services/api';
+import { junctionName } from '../utils/junctions';
+import type { PerformanceResponse, PerformanceSnapshot, DensityReading, JunctionLoad } from '../types/traffic';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -41,6 +43,12 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [perfData, setPerfData] = useState<PerformanceResponse | null>(null);
 
+  const [junctionLoad, setJunctionLoad] = useState<JunctionLoad[] | null>(null);
+  const [junctionError, setJunctionError] = useState<boolean>(false);
+  const activeWindow = useRef(timeWindow);
+  activeWindow.current = timeWindow;
+  const { kpis } = useTraffic();
+
   // Raw tick history panel state
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [historyTab, setHistoryTab] = useState<'performance' | 'density'>('performance');
@@ -65,6 +73,19 @@ export default function ReportsPage() {
     }
   };
 
+  const loadJunctionLoad = async () => {
+    try {
+      const rows = await fetchJunctionLoad(timeWindow);
+      if (activeWindow.current !== timeWindow) return; // answer for an old window
+      setJunctionLoad(rows);
+      setJunctionError(false);
+    } catch (err) {
+      if (activeWindow.current !== timeWindow) return;
+      console.error('Failed to fetch junction data:', err);
+      setJunctionError(true);
+    }
+  };
+
   const loadHistoryData = async () => {
     setHistoryLoading(true);
     try {
@@ -86,8 +107,13 @@ export default function ReportsPage() {
   };
 
   useEffect(() => {
-    loadData();
-    const id = setInterval(loadData, 5000);
+    setJunctionLoad(null);
+    const refresh = () => {
+      loadData();
+      loadJunctionLoad();
+    };
+    refresh();
+    const id = setInterval(refresh, 5000);
     return () => clearInterval(id);
   }, [timeWindow]);
 
@@ -470,63 +496,44 @@ export default function ReportsPage() {
         </Card>
       </div>
 
-      {/* Grid: Intersection Performance Tables */}
+      {/* Measured load per junction */}
       <Card
-        title="Junction Efficiency & Load Baseline"
-        subtitle="Observation data per junction comparing density levels & throughput parameters"
+        title="Junction Load"
+        subtitle={`Last ${timeWindow} minutes${kpis?.data_source === 'MOCK' ? ' · Demo data, not from the simulator' : ''}`}
         icon={<Layers size={18} />}
       >
-        <div className="overflow-x-auto mt-2">
-          <table className="w-full text-left border-collapse text-label-sm">
-            <thead>
-              <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
-                <th className="py-3 px-4">Junction ID</th>
-                <th className="py-3 px-4">Intersection Name</th>
-                <th className="py-3 px-4">Wait Time Threshold</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-center">Junction Efficiency</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-on-surface/10 text-on-surface">
-              <tr className="hover:bg-on-surface/5 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionA</td>
-                <td className="py-3.5 px-4">Northwest Square</td>
-                <td className="py-3.5 px-4 font-mono">90s (Max)</td>
-                <td className="py-3.5 px-4 text-center">
-                  <Badge label="Optimized" variant="success" size="sm" />
-                </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-status-low-text tabular-nums">93%</td>
-              </tr>
-              <tr className="hover:bg-on-surface/5 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionB</td>
-                <td className="py-3.5 px-4">Northeast Plaza</td>
-                <td className="py-3.5 px-4 font-mono">105s (Max)</td>
-                <td className="py-3.5 px-4 text-center">
-                  <Badge label="Normal Load" variant="warning" size="sm" />
-                </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-status-medium-text tabular-nums">82%</td>
-              </tr>
-              <tr className="hover:bg-on-surface/5 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionC</td>
-                <td className="py-3.5 px-4">Southeast Gateway</td>
-                <td className="py-3.5 px-4 font-mono">85s (Max)</td>
-                <td className="py-3.5 px-4 text-center">
-                  <Badge label="Optimized" variant="success" size="sm" />
-                </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-status-low-text tabular-nums">91%</td>
-              </tr>
-              <tr className="hover:bg-on-surface/5 transition-colors">
-                <td className="py-3.5 px-4 font-mono font-medium text-on-surface">junctionD</td>
-                <td className="py-3.5 px-4">Southwest Crossing</td>
-                <td className="py-3.5 px-4 font-mono">95s (Max)</td>
-                <td className="py-3.5 px-4 text-center">
-                  <Badge label="Optimized" variant="success" size="sm" />
-                </td>
-                <td className="py-3.5 px-4 text-center font-semibold text-status-low-text tabular-nums">89%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        {junctionError ? (
+          <p role="alert" className="mt-2 text-body-md text-status-high-text">
+            Could not load junction data. Retrying.
+          </p>
+        ) : junctionLoad === null ? (
+          <p className="mt-2 text-body-md text-on-surface-variant">Loading junction data...</p>
+        ) : junctionLoad.length === 0 ? (
+          <p className="mt-2 text-body-md text-on-surface-variant">No readings in this time window.</p>
+        ) : (
+          <div className="overflow-x-auto mt-2">
+            <table className="w-full text-left border-collapse text-label-sm">
+              <thead>
+                <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
+                  <th className="py-3 px-4">Junction</th>
+                  <th className="py-3 px-4 text-right">Avg Wait (s)</th>
+                  <th className="py-3 px-4 text-right">Avg Queued Vehicles</th>
+                  <th className="py-3 px-4 text-right">Avg Density (veh/km)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-on-surface/10 text-on-surface">
+                {junctionLoad.map((row) => (
+                  <tr key={row.junction_id} className="hover:bg-on-surface/5 transition-colors">
+                    <td className="py-3.5 px-4">{junctionName(row.junction_id)}</td>
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums">{row.avg_waiting_time.toFixed(1)}</td>
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums">{row.avg_queue_length.toFixed(1)}</td>
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums">{row.avg_density.toFixed(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
       {/* Raw Tick History – collapsible panel */}

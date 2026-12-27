@@ -14,6 +14,7 @@ import type {
   TrafficSnapshot,
   OccupancyResponse,
   PerformanceResponse,
+  JunctionLoad,
   PerformanceSnapshot,
   EmergencyResponse,
 } from '../types/traffic';
@@ -163,6 +164,10 @@ export async function fetchOccupancy(): Promise<OccupancyResponse> {
 
 export async function fetchPerformance(minutes: number = 10): Promise<PerformanceResponse> {
   return apiFetch<PerformanceResponse>(`/performance?minutes=${minutes}`);
+}
+
+export async function fetchJunctionLoad(minutes: number): Promise<JunctionLoad[]> {
+  return apiFetch<JunctionLoad[]>(`/performance/junctions?minutes=${minutes}`);
 }
 
 export async function fetchEmergency(): Promise<EmergencyResponse> {
