@@ -15,7 +15,7 @@ export default function Card({ title, subtitle, children, className, icon, gradi
   return (
     <div
       className={clsx(
-        'relative bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg transition-colors duration-state-change',
+        'glass rounded-lg',
         className,
       )}
     >

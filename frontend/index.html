@@ -1,27 +1,28 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="IntelliRoads — AI-powered real-time traffic control and monitoring dashboard" />
-  <meta name="theme-color" content="#121416" />
+  <meta name="theme-color" content="#0A5CE6" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <title>IntelliRoads — AI Traffic Control</title>
   <style>
     html,
-    body {
-      height: 100%;
-      background-color: #121416;
-      color: #F4F4F5;
-    }
-
+    body,
     #root {
       height: 100%;
     }
   </style>
+  <script>
+    try {
+      if (localStorage.getItem('intelliroads_theme') === 'night') document.documentElement.classList.add('dark');
+    } catch (e) { /* storage blocked: stay on the day theme */ }
+  </script>
+
 </head>
 
 <body class="bg-background text-on-background font-body antialiased">

@@ -1,116 +1,61 @@
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine, Cell,
-} from 'recharts';
 import { useTraffic } from '../../context/TrafficContext';
-import type { LaneDensity } from '../../types/traffic';
+import type { DensityLevel } from '../../types/traffic';
+import { laneName } from '../../utils/labels';
 import Card from '../ui/Card';
-import { Activity } from 'lucide-react';
+import StateMessage from '../ui/StateMessage';
 
-interface TooltipPayload {
-  payload?: LaneDensity & { fill: string };
-}
-
-function CustomTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) {
-  if (!active || !payload?.length || !payload[0].payload) return null;
-  const d = payload[0].payload as unknown as LaneDensity & { fill: string };
-
-  const levelColor =
-    d.level === 'HIGH'   ? 'text-status-high-text'   :
-    d.level === 'MEDIUM' ? 'text-status-medium-text' :
-    'text-status-low-text';
-
-  return (
-    <div className="bg-surface-container/90 backdrop-blur-xl glass-card rounded-md p-3 border border-on-surface/15 text-label-sm min-w-[150px]">
-      <p className="font-semibold text-on-surface mb-1.5">{d.lane_id}</p>
-      <div className="space-y-1">
-        <div className="flex justify-between gap-4">
-          <span className="text-on-surface-variant">Density</span>
-          <span className="text-on-surface font-mono tabular-nums">{d.density?.toFixed(2)} veh/km</span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-on-surface-variant">Vehicles</span>
-          <span className="text-on-surface font-mono tabular-nums">{d.vehicle_count}</span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-on-surface-variant">Level</span>
-          <span className={`font-semibold ${levelColor}`}>{d.level}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
+const LEVEL: Record<DensityLevel, { word: string; fill: string; text: string }> = {
+  LOW: { word: 'Low', fill: 'bg-status-low', text: 'text-status-low-text' },
+  MEDIUM: { word: 'Medium', fill: 'bg-status-medium', text: 'text-status-medium-text' },
+  HIGH: { word: 'High', fill: 'bg-status-high', text: 'text-status-high-text' },
+};
 
 export default function DensityChart() {
-  const { density } = useTraffic();
-  const data = density?.lanes ?? [];
+  const { density, isLoading, connectionStatus } = useTraffic();
+  const lanes = density?.lanes ?? [];
+  // The scale always reaches past the high limit so both marks stay visible.
+  const max = Math.max(50, ...lanes.map((l) => l.density));
 
   return (
-    <Card
-      title="Lane Traffic Density"
-      subtitle="Vehicles per kilometre by lane"
-      icon={<Activity size={18} />}
-      gradient
-    >
-      <div className="h-56">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 40, left: -10, bottom: 0 }}>
-            <defs>
-              <linearGradient id="barGreenGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#34D399" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="#134E3A" stopOpacity={0.8} />
-              </linearGradient>
-              <linearGradient id="barAmberGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FBBF24" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="#D97706" stopOpacity={0.8} />
-              </linearGradient>
-              <linearGradient id="barRedGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#F87171" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="#DC2626" stopOpacity={0.8} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
-            <XAxis
-              dataKey="lane_id"
-              tick={{ fill: '#A1A1AA', fontSize: 12 }}
-              axisLine={{ stroke: '#3F3F46' }}
-              tickLine={false}
-            />
-            <YAxis
-              tick={{ fill: '#A1A1AA', fontSize: 12 }}
-              axisLine={{ stroke: '#3F3F46' }}
-              tickLine={false}
-              label={{ value: 'veh/km', angle: -90, position: 'insideLeft', fill: '#A1A1AA', fontSize: 12 }}
-            />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(244, 244, 245, 0.05)' }} />
-            <ReferenceLine y={20} stroke="#F59E0B" strokeDasharray="4 4" strokeOpacity={0.7}
-              label={{ value: 'MED', position: 'right', fill: '#FBBF24', fontSize: 12 }} />
-            <ReferenceLine y={40} stroke="#EF4444" strokeDasharray="4 4" strokeOpacity={0.7}
-              label={{ value: 'HIGH', position: 'right', fill: '#F87171', fontSize: 12 }} />
-            <Bar dataKey="density" radius={[6, 6, 0, 0]} isAnimationActive animationDuration={800}>
-              {data.map((entry, idx) => (
-                <Cell
-                  key={`cell-${idx}`}
-                  fill={
-                    entry.density > 40
-                      ? 'url(#barRedGrad)'
-                      : entry.density > 20
-                      ? 'url(#barAmberGrad)'
-                      : 'url(#barGreenGrad)'
-                  }
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-gutter-md mt-3 font-body text-label-sm text-on-surface-variant">
-        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-low" />LOW (&lt;20)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-medium" />MEDIUM (20–40)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-status-high" />HIGH (&gt;40)</span>
-      </div>
+    <Card title="Lane density" subtitle="Vehicles per kilometre on each lane">
+      {lanes.length === 0 ? (
+        isLoading ? (
+          <StateMessage kind="loading">Loading density data</StateMessage>
+        ) : connectionStatus === 'error' ? (
+          <StateMessage kind="error">Could not load density data</StateMessage>
+        ) : (
+          <StateMessage kind="empty">No density data yet</StateMessage>
+        )
+      ) : (
+        <ul tabIndex={0} aria-label="Density by lane" className="max-h-96 overflow-y-auto pr-gutter-sm">
+          {lanes.map((l) => {
+            const level = LEVEL[l.level];
+            return (
+              <li key={l.lane_id} className="border-b border-outline-variant py-gutter-sm last:border-b-0">
+                <div className="flex justify-between gap-gutter-md">
+                  <span className="min-w-0 font-semibold">{laneName(l.lane_id)}</span>
+                  <span className="shrink-0 tabular-nums">{l.density.toFixed(2)} veh/km</span>
+                </div>
+                <div className="flex justify-between gap-gutter-md text-label-sm">
+                  <span className="text-on-surface-variant">
+                    {l.vehicle_count} {l.vehicle_count === 1 ? 'vehicle' : 'vehicles'}
+                  </span>
+                  <span className={level.text}>{level.word}</span>
+                </div>
+                <div aria-hidden="true" className="relative mt-gutter-xs h-2 overflow-hidden rounded-full bg-on-surface/10">
+                  <div className={`h-full rounded-full ${level.fill}`} style={{ width: `${(l.density / max) * 100}%` }} />
+                  {[20, 40].map((mark) => (
+                    <span key={mark} className="absolute inset-y-0 w-0.5 bg-on-surface/40" style={{ left: `${(mark / max) * 100}%` }} />
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-gutter-md text-label-sm text-on-surface-variant">
+        Marks show the starting limits of 20 and 40 vehicles per km. Each lane level follows the limits in Settings.
+      </p>
     </Card>
   );
 }

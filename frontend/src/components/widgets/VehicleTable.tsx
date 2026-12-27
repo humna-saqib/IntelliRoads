@@ -1,103 +1,95 @@
 import { useTraffic } from '../../context/TrafficContext';
-import type { VehicleData, VehicleType } from '../../types/traffic';
-import Badge from '../ui/Badge';
+import { laneName } from '../../utils/labels';
 import Card from '../ui/Card';
-import { Table } from 'lucide-react';
-import clsx from 'clsx';
+import StateMessage from '../ui/StateMessage';
 
-const TYPE_EMOJI: Record<VehicleType, string> = {
-  car:        '🚗',
-  motorcycle: '🏍️',
-  bus:        '🚌',
-  emergency:  '🚨',
-  unknown:    '🚘',
-};
-
-function speedBadge(speed: number) {
-  if (speed < 2)  return { label: 'Waiting', variant: 'danger'  as const };
-  if (speed < 8)  return { label: 'Slow',    variant: 'warning' as const };
-  return              { label: 'Moving',   variant: 'success' as const };
+function speedState(speed: number) {
+  if (speed < 2) return { label: 'Waiting', dot: 'bg-status-high', text: 'text-status-high-text' };
+  if (speed < 8) return { label: 'Slow', dot: 'bg-status-medium', text: 'text-status-medium-text' };
+  return { label: 'Moving', dot: 'bg-status-low', text: 'text-status-low-text' };
 }
 
-function speedColor(speed: number): string {
-  if (speed < 2)  return 'text-status-high-text';
-  if (speed < 8)  return 'text-status-medium-text';
-  return 'text-status-low-text';
+const shortId = (id: string) => (id.length > 8 ? `${id.slice(0, 8)}…` : id);
+
+/** The server sends the type in capitals, for example "CAR". */
+const typeName = (type: string) => type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+
+function Status({ speed }: { speed: number }) {
+  const state = speedState(speed);
+  return (
+    <span className={`inline-flex items-center gap-gutter-sm whitespace-nowrap font-semibold ${state.text}`}>
+      <span aria-hidden="true" className={`h-3 w-3 rounded-full ${state.dot}`} />
+      {state.label}
+    </span>
+  );
 }
 
 export default function VehicleTable() {
-  const { vehicles } = useTraffic();
+  const { vehicles, isLoading, connectionStatus } = useTraffic();
   const rows = vehicles.slice(0, 15);
 
   return (
-    <Card
-      title="Live Vehicle Feed"
-      subtitle={`Showing ${rows.length} of ${vehicles.length} tracked vehicles`}
-      icon={<Table size={18} />}
-      gradient
-    >
-      <div className="overflow-x-auto -mx-1">
-        <table className="w-full text-body-md">
-          <thead>
-            <tr className="border-b border-on-surface/15">
-              {['ID', 'Type', 'Speed', 'Lane', 'Road', 'Status'].map((h) => (
-                <th
-                  key={h}
-                  className="px-3 py-2.5 text-left text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold"
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="text-center py-10 text-on-surface-variant text-body-md">
-                  No vehicle data available
-                </td>
-              </tr>
-            ) : (
-              rows.map((v: VehicleData, i: number) => {
-                const { label, variant } = speedBadge(v.speed);
-                return (
-                  <tr
-                    key={v.vehicle_id}
-                    className={clsx(
-                      'border-b border-on-surface/10 transition-colors hover:bg-on-surface/5 animate-fade-in',
-                      i % 2 === 0 ? 'bg-surface-container-high/25' : '',
-                    )}
-                    style={{ animationDelay: `${i * 30}ms` }}
-                  >
-                    <td className="px-3 py-2.5">
-                      <span className="font-mono text-label-sm text-on-surface-variant">{v.vehicle_id.slice(0, 8)}…</span>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      <span className="text-base mr-1.5" aria-hidden="true">{TYPE_EMOJI[v.vehicle_type]}</span>
-                      <span className="text-label-sm text-on-surface capitalize">{v.vehicle_type}</span>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      <span className={clsx('font-mono font-semibold text-body-md tabular-nums', speedColor(v.speed))}>
-                        {v.speed.toFixed(1)}
-                      </span>
-                      <span className="text-label-sm text-on-surface-variant ml-1">m/s</span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span className="text-label-sm text-on-surface font-mono">{v.lane_id}</span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span className="text-label-sm text-on-surface-variant">{v.road_id}</span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <Badge label={label} variant={variant} size="sm" />
-                    </td>
+    <Card title="Live vehicles" subtitle={`Showing ${rows.length} of ${vehicles.length} tracked vehicles`}>
+      {rows.length === 0 ? (
+        isLoading ? (
+          <StateMessage kind="loading">Loading vehicles</StateMessage>
+        ) : connectionStatus === 'error' ? (
+          <StateMessage kind="error">Could not load vehicles</StateMessage>
+        ) : (
+          <StateMessage kind="empty">No vehicles on the road yet</StateMessage>
+        )
+      ) : (
+        <>
+          <ul className="md:hidden">
+            {rows.map((v) => (
+              <li key={v.vehicle_id} className="border-t border-outline-variant py-gutter-sm">
+                <div className="flex justify-between gap-gutter-md">
+                  <span className="font-semibold">
+                    {typeName(v.vehicle_type)} <span title={v.vehicle_id}>{shortId(v.vehicle_id)}</span>
+                  </span>
+                  <Status speed={v.speed} />
+                </div>
+                <dl className="text-label-sm">
+                  {[
+                    ['Speed', `${v.speed.toFixed(1)} m/s`],
+                    ['Lane', laneName(v.lane_id)],
+                    ['Road', laneName(v.road_id)],
+                  ].map(([term, value]) => (
+                    <div key={term} className="flex justify-between gap-gutter-md">
+                      <dt className="text-on-surface-variant">{term}</dt>
+                      <dd className="min-w-0 break-words text-right">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-label-sm">
+              <thead>
+                <tr className="border-b border-outline-variant">
+                  {['ID', 'Type', 'Speed', 'Lane', 'Road', 'Status'].map((h) => (
+                    <th key={h} scope="col" className="px-gutter-sm py-gutter-sm font-semibold text-on-surface-variant">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((v) => (
+                  <tr key={v.vehicle_id} className="border-b border-outline-variant last:border-b-0 hover:bg-on-surface/5">
+                    <td className="whitespace-nowrap px-gutter-sm py-gutter-sm" title={v.vehicle_id}>{shortId(v.vehicle_id)}</td>
+                    <td className="px-gutter-sm py-gutter-sm">{typeName(v.vehicle_type)}</td>
+                    <td className="whitespace-nowrap px-gutter-sm py-gutter-sm tabular-nums">{v.speed.toFixed(1)} m/s</td>
+                    <td className="px-gutter-sm py-gutter-sm">{laneName(v.lane_id)}</td>
+                    <td className="px-gutter-sm py-gutter-sm">{laneName(v.road_id)}</td>
+                    <td className="px-gutter-sm py-gutter-sm"><Status speed={v.speed} /></td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </Card>
   );
 }
