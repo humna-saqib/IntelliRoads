@@ -3,6 +3,7 @@ import { useTraffic } from '../../context/TrafficContext';
 import { resolveCongestionAlert } from '../../services/api';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
+import { junctionName } from '../../utils/junctions';
 import { AlertTriangle, CheckCircle, Clock, Check } from 'lucide-react';
 
 export default function CongestionAlerts() {
@@ -14,14 +15,6 @@ export default function CongestionAlerts() {
   const activeEvents = events.filter(
     (e) => e.status === 'CONGESTED' && !e.resolved_at && !manuallyResolved[e.id || e.intersection_id]
   );
-
-  const getJunctionName = (id: string) => {
-    if (id.includes('A') || id.includes('junctionA')) return 'Intersection A';
-    if (id.includes('B') || id.includes('junctionB')) return 'Intersection B';
-    if (id.includes('C') || id.includes('junctionC')) return 'Intersection C';
-    if (id.includes('D') || id.includes('junctionD')) return 'Intersection D';
-    return id;
-  };
 
   const formatTime = (ts: any) => {
     if (!ts) return '';
@@ -87,7 +80,7 @@ export default function CongestionAlerts() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h4 className="font-label text-label-sm text-on-surface">
-                      {getJunctionName(event.intersection_id)}
+                      {junctionName(event.intersection_id)}
                       {event.direction && (
                         <span className="ml-2 font-label text-label-sm text-status-medium-text align-middle">
                           {event.direction} approach

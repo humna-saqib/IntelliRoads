@@ -2,6 +2,7 @@ import React from 'react';
 import { useTraffic } from '../../context/TrafficContext';
 import { Siren, ShieldAlert } from 'lucide-react';
 import clsx from 'clsx';
+import { junctionFor, junctionName } from '../../utils/junctions';
 
 export default function EmergencyPriorityBanner() {
   const { emergency } = useTraffic();
@@ -12,16 +13,8 @@ export default function EmergencyPriorityBanner() {
 
   const activeVehicle = emergency.active_vehicles[0];
 
-  const junctionNames: Record<string, string> = {
-    junctionA: 'Northwest Square',
-    junctionB: 'Northeast Plaza',
-    junctionC: 'Southeast Gateway',
-    junctionD: 'Southwest Crossing'
-  };
-
-  const location = activeVehicle.junction_id 
-    ? (junctionNames[activeVehicle.junction_id] || activeVehicle.junction_id)
-    : 'Monitored Intersection';
+  const junction = junctionFor(activeVehicle.lane_id);
+  const location = junction ? junctionName(junction) : 'Monitored Intersection';
 
   return (
     <div

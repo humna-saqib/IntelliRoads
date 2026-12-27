@@ -14,6 +14,7 @@ import json
 import time
 from typing import Dict, List, Optional, Tuple
 
+from app.core.junctions import JUNCTION_LANES
 from app.core.database import Database
 from app.models.congestion import CongestionEvent, CongestionResponse
 from app.models.density import DensityReading, DensityResponse
@@ -476,9 +477,14 @@ class DBLogger:
                 params.append(st)
         if intersection_id and intersection_id.strip():
             target = intersection_id.strip()
-            query += " AND (intersection_id = ? OR intersection_id LIKE ?)"
-            params.append(target)
-            params.append(f"%{target}%")
+            lanes = JUNCTION_LANES.get(target)
+            if lanes:   # a junction id means all the lanes leading into it
+                query += f" AND intersection_id IN ({','.join('?' * len(lanes))})"
+                params.extend(lanes)
+            else:
+                query += " AND (intersection_id = ? OR intersection_id LIKE ?)"
+                params.append(target)
+                params.append(f"%{target}%")
 
         query += " ORDER BY timestamp DESC LIMIT ?"
         params.append(limit)

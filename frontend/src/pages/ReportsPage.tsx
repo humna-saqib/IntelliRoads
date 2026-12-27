@@ -658,7 +658,7 @@ export default function ReportsPage() {
                     <input
                       id="density-history-lane-filter"
                       type="text"
-                      placeholder="e.g. junctionA"
+                      placeholder="e.g. lane_A_west_in"
                       value={densityLaneFilter}
                       onChange={(e) => setDensityLaneFilter(e.target.value)}
                       className="min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface placeholder-on-surface-variant/60 text-label-sm rounded-DEFAULT px-3 py-1.5 focus:outline-none focus:border-primary transition-colors w-44"

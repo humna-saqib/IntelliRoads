@@ -9,6 +9,7 @@ from __future__ import annotations
 import time
 from typing import List
 
+from app.core.junctions import LANE_TO_JUNCTION
 from app.models.congestion import CongestionResponse, CongestionStatus
 from app.models.density import DensityResponse
 from app.models.kpi import KPIData
@@ -88,10 +89,14 @@ class KPIService:
         if total_lanes > 0:
             congestion_percentage = (congested_lanes / total_lanes) * 100.0
 
-        # Active intersections = number of distinct junctions currently
-        # monitored, derived from the live density snapshot rather than a
-        # hardcoded constant.
-        active_intersections = total_lanes
+        # Junctions with at least one monitored lane in this snapshot.
+        active_intersections = len(
+            {
+                LANE_TO_JUNCTION[lane.lane_id]
+                for lane in density_response.lanes
+                if lane.lane_id in LANE_TO_JUNCTION
+            }
+        )
 
         kpis = KPIData(
             total_vehicles=total_vehicles,

@@ -115,7 +115,7 @@ export default function SignalStatusGrid() {
                         {intersection.name}
                       </h3>
                       <span className="font-body text-label-sm text-on-surface-variant block">
-                        Junction {intersection.id}
+                        Junction {intersection.id.replace('junction', '')}
                       </span>
                     </div>
                     {sig && <Countdown seconds={sig.duration_seconds} />}
