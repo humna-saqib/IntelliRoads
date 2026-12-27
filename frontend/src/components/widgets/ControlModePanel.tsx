@@ -11,17 +11,21 @@ const MODES: { value: ControllerMode; label: string }[] = [
 ];
 
 /** Which controller runs the lights, with the switch to change it. */
-export default function ControlModePanel() {
+export default function ControlModePanel({ onStatus }: { onStatus?: (label: string, unreadable: boolean) => void }) {
   const [mode, setMode] = useState<ControllerMode | null>(null);
   const [switching, setSwitching] = useState(false);
+  // A failed read means the mode shown may be out of date. A failed switch does not.
+  const [unreadable, setUnreadable] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const res = await fetchControllerMode();
       setMode(res.mode);
+      setUnreadable(false);
       setError(null);
     } catch {
+      setUnreadable(true);
       setError('Cannot read the controller mode.');
     }
   }, []);
@@ -32,6 +36,11 @@ export default function ControlModePanel() {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  useEffect(() => {
+    const current = MODES.find((m) => m.value === mode);
+    onStatus?.(current?.label ?? '', unreadable);
+  }, [mode, unreadable, onStatus]);
+
   const handleSwitch = async (target: ControllerMode) => {
     if (target === mode || switching) return;
     setSwitching(true);
@@ -39,6 +48,7 @@ export default function ControlModePanel() {
     try {
       const res = await setControllerMode(target);
       setMode(res.mode);
+      setUnreadable(false);
     } catch {
       setError(`Could not switch to ${target === 'DQN' ? 'DDQN AI' : 'Rules'}. Nothing changed.`);
     } finally {

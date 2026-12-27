@@ -130,7 +130,7 @@ export default function OccupancyChart() {
                     </span>
                   </div>
                   <div aria-hidden="true" className="mt-gutter-xs h-2 overflow-hidden rounded-full bg-on-surface/10">
-                    <div className={`h-full rounded-full ${state.bar}`} style={{ width: `${Math.min(100, Math.max(2, row.percent))}%` }} />
+                    <div className={`bar-grow h-full rounded-full ${state.bar}`} style={{ width: `${Math.min(100, Math.max(2, row.percent))}%` }} />
                   </div>
                 </li>
               );
