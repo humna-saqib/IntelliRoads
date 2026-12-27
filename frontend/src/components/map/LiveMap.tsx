@@ -6,6 +6,8 @@ import { useSmoothPositions } from '../../hooks/useSmoothPositions';
 import { junctionFor, junctionName } from '../../utils/junctions';
 import type { SignalPhase } from '../../types/traffic';
 import Scene from './Scene';
+import ZoomControls, { ZOOM_CONTROLS } from './ZoomControls';
+import { MAX_ZOOM, MIN_ZOOM, useMapZoom } from './useMapZoom';
 import { JUNCTION_XY, placeMatrix, projector, type Project, type View } from './geometry';
 import { layout, type Pose } from './layout';
 import { Under, VehicleDefs, artFor, drawnLength, type Art } from './vehicles';
@@ -16,6 +18,7 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 
 const PHASE_WORD: Record<SignalPhase, string> = { GREEN: 'Green', YELLOW: 'Yellow', RED: 'Red' };
 const PHASE_VAR: Record<SignalPhase, string> = { GREEN: 'low', YELLOW: 'medium', RED: 'high' };
+const ZOOM_HINT = `Hold ${/Mac|iP(hone|ad)/.test(navigator.platform) ? 'Command' : 'Ctrl'} and scroll to zoom`;
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const KIND_WORD: Record<string, string> = { AMBULANCE: 'Ambulance', POLICE: 'Police', FIRETRUCK: 'Fire truck' };
 
@@ -167,7 +170,7 @@ function PlaceNames({ p, scale, free, covered }: { p: Project; scale: number; fr
 
 /** North arrow and scale bar, shown on the flat map. */
 function MapFurniture({ scale, insets }: { scale: number; insets: Insets }) {
-  const metres = [200, 100, 50, 20, 10].find((m) => m * scale <= 70) ?? 10;
+  const metres = [200, 100, 50, 20, 10, 5, 2].find((m) => m * scale <= 70) ?? 2;
   return (
     <>
       <div
@@ -274,32 +277,46 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
   const fx = follow ? follow.x : 0;
   const fy = follow ? follow.y : 0;
 
+  const freeW = Math.max(200, size.width - insets.left - insets.right);
+  const freeH = Math.max(200, size.height - insets.top - insets.bottom);
+  const fit = Math.min(freeW / 440, freeH / 440);
+  const zoom = useMapZoom(box, {
+    cx: insets.left + freeW / 2,
+    cy: insets.top + freeH / 2,
+    width: freeW,
+    height: freeH,
+    unit: fit,
+    following: follow !== null,
+  });
+
   const view: View = useMemo(() => {
     const { width, height } = size;
-    const freeW = Math.max(200, width - insets.left - insets.right);
-    const freeH = Math.max(200, height - insets.top - insets.bottom);
-    const fit = Math.min(freeW / 440, freeH / 440);
     return {
       width,
       height,
-      scale: fit * (follow ? 3.4 : 1),
-      cx: insets.left + freeW / 2,
-      cy: insets.top + freeH / 2,
+      scale: fit * (follow ? 3.4 : 1) * zoom.k,
+      // Zoom and drag only resize and slide the picture, so everything drawn with p stays in step.
+      cx: insets.left + freeW / 2 + zoom.x,
+      cy: insets.top + freeH / 2 + zoom.y,
       // Following is top down, like the flat map.
       tilt: mode === '2d' || follow ? 0 : 38,
       tx: fx,
       ty: fy,
     };
-  }, [size, insets.left, insets.right, insets.top, insets.bottom, mode, follow !== null, fx, fy]);
+  }, [size, insets.left, insets.right, insets.top, insets.bottom, mode, follow !== null, fx, fy, zoom.k, zoom.x, zoom.y]);
 
   const p = useMemo(() => projector(view), [view]);
-  // Top down, moving the camera only slides the picture. So while following, the scene is drawn
-  // for the nearest 40 m step and slid the rest of the way, not rebuilt on every frame.
+  // Top down, moving the camera only slides the picture, and so does dragging. So the scene is
+  // drawn for the nearest 40 m or 100 px step and slid the rest of the way, not rebuilt each frame.
   const sx = Math.round(fx / 40) * 40;
   const sy = Math.round(fy / 40) * 40;
+  const slideX = zoom.x - Math.round(zoom.x / 100) * 100;
+  const slideY = zoom.y - Math.round(zoom.y / 100) * 100;
+  const sceneCx = view.cx - slideX;
+  const sceneCy = view.cy - slideY;
   const sceneView = useMemo(
-    () => ({ ...view, tx: sx, ty: sy }),
-    [view.width, view.height, view.scale, view.cx, view.cy, view.tilt, sx, sy],
+    () => ({ ...view, cx: sceneCx, cy: sceneCy, tx: sx, ty: sy }),
+    [view.width, view.height, view.scale, sceneCx, sceneCy, view.tilt, sx, sy],
   );
   const signalFor = (id: string) => signals?.signals.find((s) => s.junction_id === id);
   const chosen = intersections.find((i) => i.id === selected);
@@ -336,6 +353,13 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
   // The part of the map no header or panel covers.
   const free: Box = { left: insets.left, top: insets.top, right: size.width - insets.right, bottom: size.height - insets.bottom };
 
+  // Zoom buttons: halfway down the right of the free area, clear of the corner junctions.
+  const zoomAt = {
+    left: free.right - ZOOM_CONTROLS.width - 8,
+    top: (free.top + free.bottom - ZOOM_CONTROLS.height) / 2,
+  };
+  const zoomBox = boxAt(zoomAt.left, zoomAt.top, ZOOM_CONTROLS.width, ZOOM_CONTROLS.height, 0, 0);
+
   // One line pills at the outer side of each junction, or the nearest side with room.
   const pills = intersections.flatMap((j) => {
     const xy = JUNCTION_XY[j.id];
@@ -352,7 +376,7 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
     };
     const tries = [spot(outX, outY), spot(outX, -outY), spot(-outX, outY), spot(-outX, -outY)];
     // Following, pills stay with their junctions and may leave the screen.
-    const at = (follow ? undefined : tries.find((b) => inside(b, free))) ?? tries[0];
+    const at = (follow ? undefined : tries.find((b) => inside(b, free) && !touches(b, zoomBox))) ?? tries[0];
     return [{ j, name, note, at }];
   });
 
@@ -371,7 +395,7 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
     const at = pills.some((pill) => touches(outer, pill.at)) ? spot(activePos.y <= 0) : outer;
     return { text, at };
   })();
-  const covered = [...pills.map((pill) => pill.at), ...(tag ? [tag.at] : [])];
+  const covered = [zoomBox, ...pills.map((pill) => pill.at), ...(tag ? [tag.at] : [])];
   if (mode === '2d') {
     covered.push(boxAt(free.right - 8, free.top + 8, 44, 44, 1, 0)); // north arrow
     covered.push(boxAt(free.left + 8, free.bottom - 8, 86, 36, 0, 1)); // scale bar
@@ -385,7 +409,21 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
   };
 
   return (
-    <div ref={box} className={clsx('relative h-full w-full overflow-hidden', className)}>
+    // Clipped, not hidden: focusing a junction button that is off the map must not scroll it.
+    <div
+      ref={box}
+      tabIndex={0}
+      role="group"
+      aria-label="Map. Plus and minus zoom, 0 resets, arrow keys move when zoomed in."
+      {...zoom.handlers}
+      className={clsx(
+        'group relative h-full w-full select-none overflow-clip focus:outline-none',
+        zoom.canDrag && (zoom.dragging ? 'cursor-grabbing' : 'cursor-grab'),
+        className,
+      )}
+      // One finger scrolls the page until there is something to drag.
+      style={{ touchAction: zoom.canDrag ? 'none' : 'pan-y' }}
+    >
       {size.width > 0 && (
         <>
           <svg
@@ -397,10 +435,12 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
           >
             <VehicleDefs uid={uid} />
             <rect width={size.width} height={size.height} style={{ fill: 'rgb(var(--map-ground))' }} />
-            <g transform={`translate(${(sx - fx) * view.scale} ${(fy - sy) * view.scale})`}>
+            <g pointerEvents="none" transform={`translate(${(sx - fx) * view.scale + slideX} ${(fy - sy) * view.scale + slideY})`}>
               <Scene view={sceneView} />
             </g>
-            <PlaceNames p={p} scale={view.scale} free={room} covered={covered} />
+            <g pointerEvents="none">
+              <PlaceNames p={p} scale={view.scale} free={room} covered={covered} />
+            </g>
             {route && (
               <g aria-hidden="true" fill="none" strokeLinecap="round">
                 <line {...route.line} stroke="#1668e3" strokeWidth={7.4 * view.scale} opacity={0.28} />
@@ -473,11 +513,35 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
           )}
 
           {mode === '2d' && <MapFurniture scale={view.scale} insets={insets} />}
+
+          <ZoomControls
+            style={zoomAt}
+            onIn={zoom.zoomIn}
+            onOut={zoom.zoomOut}
+            onReset={zoom.reset}
+            canIn={zoom.k < MAX_ZOOM}
+            canOut={zoom.k > MIN_ZOOM}
+            canReset={zoom.k !== 1 || zoom.x !== 0 || zoom.y !== 0}
+          />
+
+          <p
+            role="status"
+            className="pointer-events-none absolute flex justify-center"
+            style={{ left: free.left, width: free.right - free.left, top: free.top + 8 }}
+          >
+            {zoom.hint && <span className="rounded-full bg-surface px-3 py-2 text-label-sm font-bold shadow-md">{ZOOM_HINT}</span>}
+          </p>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute hidden rounded-lg border-2 border-primary group-focus-visible:block"
+            style={{ left: free.left, top: free.top, width: free.right - free.left, height: free.bottom - free.top }}
+          />
         </>
       )}
 
       {chosen && (
-        <div role="dialog" aria-label={junctionName(chosen.id)} className="glass !absolute left-1/2 top-1/2 z-20 w-64 -translate-x-1/2 -translate-y-1/2 rounded-lg p-gutter-md">
+        <div data-map-ui role="dialog" aria-label={junctionName(chosen.id)} className="glass !absolute left-1/2 top-1/2 z-20 w-64 -translate-x-1/2 -translate-y-1/2 rounded-lg p-gutter-md">
           <div className="flex items-center justify-between gap-gutter-sm">
             <strong>{chosen.name}</strong>
             <button ref={closeButton} type="button" onClick={() => setSelected(null)} aria-label="Close" className="inline-flex h-11 w-11 items-center justify-center rounded-full">
