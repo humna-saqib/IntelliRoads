@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTraffic } from '../context/TrafficContext';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { fetchPerformance, fetchPerformanceHistory, fetchDensityHistory, fetchJunctionLoad, fetchControllerMode, fetchActiveModel } from '../services/api';
 import { junctionName, JUNCTION_LANES } from '../utils/junctions';
 import { laneName } from '../utils/labels';
@@ -233,9 +231,18 @@ export default function ReportsPage() {
     document.body.removeChild(link);
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (!perfData || perfData.per_minute.length === 0) return;
 
+    // The PDF library is large, so it is fetched only when someone exports.
+    let jsPDF: typeof import('jspdf').default;
+    let autoTable: typeof import('jspdf-autotable').default;
+    try {
+      [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+    } catch {
+      window.alert('The PDF export could not be loaded. Reload the page and try again.');
+      return;
+    }
     const doc = new jsPDF();
 
     doc.setFontSize(18);

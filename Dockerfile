@@ -36,5 +36,7 @@ CMD ["sh", "-c", "python prune_data.py & exec uvicorn app.main:app --host 0.0.0.
 
 FROM nginx:1.27-alpine AS web
 COPY --from=frontend /src/dist /usr/share/nginx/html
+# Compress once at build time, so nginx does not spend time on it for each visit.
+RUN find /usr/share/nginx/html -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.html' \) -size +1k -exec gzip -9 -k {} +
 COPY deploy/nginx/ /etc/intelliroads/
 CMD ["sh", "/etc/intelliroads/start.sh"]
