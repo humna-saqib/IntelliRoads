@@ -8,6 +8,7 @@ import SignalStatusGrid from '../components/widgets/SignalStatusGrid';
 import CongestionAlerts from '../components/widgets/CongestionAlerts';
 import DensityChart from '../components/widgets/DensityChart';
 import OccupancyChart from '../components/widgets/OccupancyChart';
+import SumoViewButton from '../components/view/SumoViewButton';
 import VehicleClassChart from '../components/widgets/VehicleClassChart';
 import VehicleTable from '../components/widgets/VehicleTable';
 import ControlModePanel from '../components/widgets/ControlModePanel';
@@ -86,6 +87,7 @@ export default function DashboardPage() {
                 {jammed.length ? 'View alerts' : 'Open reports'}
               </Link>
             )}
+            <SumoViewButton className="mt-gutter-sm w-full" />
             {(lost || stale) && (
               <p role="alert" className="mt-gutter-md text-label-sm font-bold text-status-high-text">
                 {stale ? 'No new data. Showing the last data received.' : 'Live feed lost. Refreshing every 3 s.'}

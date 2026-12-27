@@ -56,3 +56,4 @@ sudo docker compose logs --tail 50
 - Live readings older than 48 hours are deleted (`KEEP_HOURS` in `.env` changes this).
 - Traffic is simulated. This is not data from real roads.
 - One simulation is shared by everyone who is signed in.
+- "Open SUMO view" on the Overview and Map pages shows the simulator's own picture (view only). It uses about 70 MB more memory. To turn it off, add `SUMO_VIEW=0` to `.env` and run `./update.sh`. If it cannot start, the site runs without it and `sudo docker compose logs app` says why.

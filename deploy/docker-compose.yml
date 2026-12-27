@@ -7,6 +7,8 @@ services:
     env_file: .env
     environment:
       ALLOWED_ORIGINS: https://${DOMAIN},https://www.${DOMAIN}
+      # "Open SUMO view" button. SUMO_VIEW=0 in deploy/.env turns it off.
+      SUMO_VIEW: ${SUMO_VIEW:-1}
     volumes:
       - state:/state
     logging: &logs

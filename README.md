@@ -169,6 +169,7 @@ All API routes are prefixed with `/api`.
 - If the backend cannot connect to SUMO, it will switch to mock mode.
 - Make sure the SUMO config exists at `backend/sumo/config/intelliroads.sumocfg`.
 - SUMO requires a display for `sumo-gui`; in headless environments (Codespaces, CI, most servers) it runs headless by default. Set `SUMO_USE_GUI=1` before starting the backend if you're on a machine with a display and want the SUMO GUI window.
+- The "Open SUMO view" button needs `SUMO_VIEW=1` and Xvfb (Linux only). The server deploy turns it on.
 - If the frontend does not start, reinstall dependencies with `npm install`.
 - If you need to check what changed, run `git status` and `git diff`.
 

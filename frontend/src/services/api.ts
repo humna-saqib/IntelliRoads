@@ -174,6 +174,20 @@ export async function fetchEmergency(): Promise<EmergencyResponse> {
   return apiFetch<EmergencyResponse>('/emergency');
 }
 
+/** The latest sumo-gui picture. `image` is null while the first one is being taken. */
+export async function fetchSumoFrame(signal: AbortSignal): Promise<{ image: Blob | null } | { unavailable: string }> {
+  const response = await fetch(`${BASE_URL}/sumo-view/frame`, { headers: getAuthHeaders(), signal, cache: 'no-store' });
+  if (response.status === 503) {
+    const body = await response.json().catch(() => null);
+    return { unavailable: body?.detail ?? 'SUMO view is not available on this server.' };
+  }
+  if (!response.ok) {
+    handleAuthError(response);
+    throw new Error(`API error ${response.status} at /sumo-view/frame`);
+  }
+  return { image: response.status === 200 ? await response.blob() : null };
+}
+
 export type ControllerMode = 'RULE_BASED' | 'DQN';
 
 export async function fetchControllerMode(): Promise<{ mode: ControllerMode }> {

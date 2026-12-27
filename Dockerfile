@@ -20,12 +20,18 @@ WORKDIR /app
 COPY backend/requirements.txt ./
 RUN grep -vE '^(--extra-index-url|torch|pytest|httpx|traci|sumolib)' requirements.txt > server.txt \
  && pip install --no-cache-dir -r server.txt eclipse-sumo==1.18.0 traci==1.18.0 sumolib==1.18.0
+# For the SUMO view (sumo-gui on a virtual screen). A separate step after the large
+# Python packages, so an update of a running server does not download those again.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends xvfb libglx-mesa0 libgl1-mesa-dri \
+ && rm -rf /var/lib/apt/lists/*
 COPY backend/ ./
 COPY deploy/prune_data.py ./
 # The project's traffic stops after one hour. The live site needs it to keep coming.
 RUN sed -i 's/end="3600"/end="31536000"/g' sumo/routes/intelliroads.rou.xml \
  && sed -i 's/<end value="3600"\/>/<end value="31536000"\/>/' sumo/config/intelliroads.sumocfg \
- && useradd --system --uid 10001 app && mkdir /state /app/logs && chown app /state /app/logs
+ && useradd --system --uid 10001 app && mkdir /state /app/logs && chown app /state /app/logs \
+ && mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
 ENV SUMO_HOME=/venv/lib/python3.12/site-packages/sumo \
     SUMO_USE_GUI=0 \
     INTELLIROADS_DATA_DIR=/state \
