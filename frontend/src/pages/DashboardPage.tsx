@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Siren } from 'lucide-react';
 import { useTraffic } from '../context/TrafficContext';
+import AddCarsPanel from '../components/widgets/AddCarsPanel';
 import LiveMap, { MapKey, type MapMode } from '../components/map/LiveMap';
 import MapModeSwitch from '../components/map/MapModeSwitch';
 import SignalStatusGrid from '../components/widgets/SignalStatusGrid';
@@ -138,6 +139,7 @@ export default function DashboardPage() {
       </section>
 
       <div className="mx-auto flex max-w-[1320px] flex-col gap-gutter-lg px-gutter-md pb-24 pt-gutter-lg lg:px-gutter-lg lg:pb-gutter-xl">
+        <AddCarsPanel />
         <div className="grid grid-cols-1 items-start gap-gutter-md xl:grid-cols-12">
           <div className="xl:col-span-8"><SignalStatusGrid /></div>
           <div className="xl:col-span-4"><CongestionAlerts /></div>
