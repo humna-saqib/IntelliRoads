@@ -1,121 +1,83 @@
-import {
-  PieChart, Pie, Cell, Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTraffic } from '../../context/TrafficContext';
 import Card from '../ui/Card';
-import { PieChart as PieIcon } from 'lucide-react';
+import StateMessage from '../ui/StateMessage';
 
-const VEHICLE_COLORS = {
-  car: 'rgb(var(--accent))',
-  motorcycle: 'rgb(var(--accent-soft))',
-  bus: 'rgb(var(--medium))',
-  emergency: 'rgb(var(--high))',
-};
-
-const VEHICLE_LABELS: Record<string, string> = {
-  car: '🚗 Car',
-  motorcycle: '🏍️ Moto',
-  bus: '🚌 Bus',
-  emergency: '🚨 Emergency',
-};
-
-function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ name: string; value: number; payload: { pct: number } }> }) {
-  if (!active || !payload?.length) return null;
-  const { name, value, payload: inner } = payload[0];
-  return (
-    <div className="glass rounded-md p-2.5 border border-on-surface/15 text-label-sm">
-      <p className="font-semibold text-on-surface">{VEHICLE_LABELS[name] ?? name}</p>
-      <p className="text-on-surface font-mono tabular-nums">{value} vehicles</p>
-      <p className="text-on-surface-variant tabular-nums">{inner.pct?.toFixed(1)}%</p>
-    </div>
-  );
-}
-
-function CenterLabel({ total }: { total: number }) {
-  return (
-    <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
-      <tspan x="50%" dy="-8" fontSize="24" fontWeight="bold" fill="rgb(var(--ink))">{total}</tspan>
-      <tspan x="50%" dy="18" fontSize="14" fill="rgb(var(--mut))">vehicles</tspan>
-    </text>
-  );
-}
+const TYPES = [
+  { key: 'car', label: 'Car', color: 'rgb(var(--accent))' },
+  { key: 'motorcycle', label: 'Motorcycle', color: 'rgb(var(--low))' },
+  { key: 'bus', label: 'Bus', color: 'rgb(var(--medium))' },
+  { key: 'emergency', label: 'Emergency', color: 'rgb(var(--high))' },
+] as const;
 
 export default function VehicleClassChart() {
-  const { classification } = useTraffic();
+  const { classification, isLoading, connectionStatus } = useTraffic();
 
-  const entries = ['car', 'motorcycle', 'bus', 'emergency'] as const;
-  const total = entries.reduce((s, k) => s + (classification?.[k] ?? 0), 0);
-
-  const data = entries.map((k) => ({
-    name: k,
-    value: classification?.[k] ?? 0,
-    pct: total > 0 ? ((classification?.[k] ?? 0) / total) * 100 : 0,
-  })).filter((d) => d.value > 0);
+  const total = TYPES.reduce((s, t) => s + (classification?.[t.key] ?? 0), 0);
+  const data = TYPES.map((t) => {
+    const value = classification?.[t.key] ?? 0;
+    return { ...t, value, pct: total > 0 ? (value / total) * 100 : 0 };
+  });
 
   return (
-    <Card
-      title="Vehicle Classification"
-      subtitle="Real-time type distribution"
-      icon={<PieIcon size={18} />}
-      gradient
-    >
-      <div className="h-56">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <defs>
-              {entries.map((k) => (
-                <radialGradient key={k} id={`grad-${k}`} cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor={VEHICLE_COLORS[k]} stopOpacity={1} />
-                  <stop offset="100%" stopColor={VEHICLE_COLORS[k]} stopOpacity={0.65} />
-                </radialGradient>
-              ))}
-            </defs>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius={60}
-              outerRadius={90}
-              paddingAngle={3}
-              dataKey="value"
-              nameKey="name"
-              isAnimationActive
-              animationDuration={900}
-            >
-              {data.map((entry) => (
-                <Cell
-                  key={entry.name}
-                  fill={`url(#grad-${entry.name})`}
-                  stroke={VEHICLE_COLORS[entry.name as keyof typeof VEHICLE_COLORS]}
-                  strokeWidth={1}
+    <Card title="Vehicle types" subtitle="Vehicles on the road by type">
+      {total === 0 ? (
+        isLoading ? (
+          <StateMessage kind="loading">Loading vehicle types</StateMessage>
+        ) : connectionStatus === 'error' ? (
+          <StateMessage kind="error">Could not load vehicle types</StateMessage>
+        ) : (
+          <StateMessage kind="empty">No vehicles yet</StateMessage>
+        )
+      ) : (
+        <>
+          <div className="relative h-56">
+            <p className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-headline-lg tabular-nums">{total}</span>
+              <span className="text-label-sm text-on-surface-variant">vehicles</span>
+            </p>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={data.filter((d) => d.value > 0)}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={64}
+                  outerRadius={88}
+                  paddingAngle={2}
+                  dataKey="value"
+                  nameKey="label"
+                >
+                  {data.filter((d) => d.value > 0).map((d) => (
+                    <Cell key={d.key} fill={d.color} stroke="rgb(var(--surface))" />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'rgb(var(--surface) / 0.96)',
+                    border: '1px solid rgb(var(--line))',
+                    borderRadius: '16px',
+                    fontSize: '14px',
+                  }}
+                  itemStyle={{ color: 'rgb(var(--ink))' }}
+                  formatter={(value: number) => `${value} vehicles`}
                 />
-              ))}
-            </Pie>
-            <CenterLabel total={total} />
-            <Tooltip content={<CustomTooltip />} />
-          </PieChart>
-        </ResponsiveContainer>
-      </div>
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
 
-      {/* Custom legend */}
-      <div className="grid grid-cols-2 gap-gutter-sm mt-2">
-        {entries.map((k) => {
-          const count = classification?.[k] ?? 0;
-          const pct = total > 0 ? (count / total * 100).toFixed(1) : '0.0';
-          return (
-            <div key={k} className="flex items-center gap-2 text-label-sm">
-              <span
-                className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
-                style={{ background: VEHICLE_COLORS[k] }}
-              />
-              <span className="text-on-surface-variant capitalize">{k}</span>
-              <span className="ml-auto text-on-surface font-semibold tabular-nums">{count}</span>
-              <span className="text-on-surface-variant tabular-nums">({pct}%)</span>
-            </div>
-          );
-        })}
-      </div>
+          <ul className="mt-gutter-sm">
+            {data.map((d) => (
+              <li key={d.key} className="flex items-center gap-gutter-sm border-t border-outline-variant py-gutter-sm">
+                <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ background: d.color }} />
+                <span>{d.label}</span>
+                <span className="ml-auto font-semibold tabular-nums">{d.value}</span>
+                <span className="w-16 text-right text-label-sm tabular-nums text-on-surface-variant">{d.pct.toFixed(1)}%</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Card>
   );
 }

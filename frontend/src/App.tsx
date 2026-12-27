@@ -10,12 +10,11 @@ import AlertHistoryPage from './pages/AlertHistoryPage';
 import SettingsPage from './pages/SettingsPage';
 import LoginPage from './pages/LoginPage';
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+function Page({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-[1320px] px-gutter-md pb-24 pt-24 lg:px-gutter-lg lg:pb-gutter-xl lg:pt-28">
-      <h1 className="sr-only">{title}</h1>
+    <section aria-label={label} className="mx-auto max-w-[1320px] px-gutter-md pb-24 pt-24 lg:px-gutter-lg lg:pb-gutter-xl lg:pt-28">
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -54,10 +53,10 @@ export default function App() {
             <Routes>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/map" element={<MapPage />} />
-              <Route path="/analytics" element={<Page title="Analytics"><AnalyticsPage /></Page>} />
-              <Route path="/alerts" element={<Page title="Alert history"><AlertHistoryPage /></Page>} />
-              <Route path="/reports" element={<Page title="Reports"><ReportsPage /></Page>} />
-              <Route path="/settings" element={<Page title="Settings"><SettingsPage /></Page>} />
+              <Route path="/analytics" element={<Page label="Analytics"><AnalyticsPage /></Page>} />
+              <Route path="/alerts" element={<Page label="Alert history"><AlertHistoryPage /></Page>} />
+              <Route path="/reports" element={<Page label="Reports"><ReportsPage /></Page>} />
+              <Route path="/settings" element={<Page label="Settings"><SettingsPage /></Page>} />
             </Routes>
           </main>
         </div>

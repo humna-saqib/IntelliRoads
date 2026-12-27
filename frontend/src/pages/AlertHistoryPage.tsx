@@ -1,34 +1,85 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { fetchCongestionHistory } from '../services/api';
-import type { CongestionEvent } from '../types/traffic';
-import Card from '../components/ui/Card';
+import type { CongestionEvent, CongestionHistoryParams } from '../types/traffic';
 import Badge from '../components/ui/Badge';
-import LoadingSpinner from '../components/ui/LoadingSpinner';
-import { AlertTriangle, Filter, RotateCcw, Clock, MapPin, CheckCircle, ShieldAlert } from 'lucide-react';
-import { junctionFor, junctionName } from '../utils/junctions';
+import PageHeader from '../components/ui/PageHeader';
+import Stats from '../components/ui/Stats';
+import StateMessage from '../components/ui/StateMessage';
+import { field, primaryButton, quietButton } from '../components/ui/buttons';
+import { junctionFor, junctionName, JUNCTION_NAMES } from '../utils/junctions';
+import { laneName } from '../utils/labels';
+
+const DIRECTIONS = { N: 'From north', S: 'From south', E: 'From east', W: 'From west' };
+const WINDOW_SECONDS: Record<string, number> = { '15M': 15 * 60, '1H': 60 * 60, '24H': 24 * 60 * 60 };
+
+const isActive = (event: CongestionEvent) => event.status === 'CONGESTED' && !event.resolved_at;
+
+function formatDateTime(ts: string | number) {
+  const date = typeof ts === 'number' ? new Date(ts * 1000) : new Date(ts);
+  if (isNaN(date.getTime())) return String(ts);
+  return date.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function resolvedText(event: CongestionEvent) {
+  if (event.resolved_at) return formatDateTime(event.resolved_at);
+  return isActive(event) ? 'Still active' : 'Not recorded';
+}
+
+function Place({ event, fallbackId }: { event: CongestionEvent; fallbackId: string }) {
+  const junction = junctionName(event.intersection_id);
+  return (
+    <>
+      <span className="block font-bold">{junction}</span>
+      {junctionFor(event.intersection_id) !== event.intersection_id && (
+        <span className="block text-label-sm text-on-surface-variant">{laneName(event.intersection_id)}</span>
+      )}
+      <span className="block break-all text-label-sm text-on-surface-variant" title={event.id}>
+        {event.id ? event.id.substring(0, 18) : fallbackId}
+      </span>
+    </>
+  );
+}
+
+function StatusBadge({ event }: { event: CongestionEvent }) {
+  return isActive(event)
+    ? <Badge label="Congested" variant="danger" />
+    : <Badge label="Resolved" variant="success" />;
+}
 
 export default function AlertHistoryPage() {
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [history, setHistory] = useState<CongestionEvent[]>([]);
+  const request = useRef(0);
 
-  // Filter states
-  const [selectedIntersection, setSelectedIntersection] = useState<string>('ALL');
-  const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
-  const [timeRange, setTimeRange] = useState<string>('ALL');
+  const [selectedIntersection, setSelectedIntersection] = useState('ALL');
+  const [selectedStatus, setSelectedStatus] = useState('ALL');
+  const [timeRange, setTimeRange] = useState('ALL');
 
   const loadHistory = async () => {
+    // Only the newest request may update the page.
+    const current = ++request.current;
     setLoading(true);
+    setFailed(false);
     try {
-      const params: any = { limit: 500 };
+      const params: CongestionHistoryParams = { limit: 500 };
       if (selectedStatus !== 'ALL') params.status = selectedStatus;
       if (selectedIntersection !== 'ALL') params.intersection_id = selectedIntersection;
 
       const data = await fetchCongestionHistory(params);
-      setHistory(data);
+      if (current === request.current) setHistory(data);
     } catch (err) {
       console.error('Failed to fetch congestion history:', err);
+      if (current === request.current) setFailed(true);
     } finally {
-      setLoading(false);
+      if (current === request.current) setLoading(false);
     }
   };
 
@@ -36,235 +87,170 @@ export default function AlertHistoryPage() {
     loadHistory();
   }, [selectedIntersection, selectedStatus]);
 
-  const formatDateTime = (ts: any) => {
-    if (!ts) return 'N/A';
-    const date = typeof ts === 'number' ? new Date(ts * 1000) : new Date(ts);
-    if (isNaN(date.getTime())) return String(ts);
-    return date.toLocaleString([], {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  };
-
   const filteredHistory = useMemo(() => {
     const nowSec = Date.now() / 1000;
 
     return history.filter((event) => {
-      if (selectedIntersection !== 'ALL') {
-        if (junctionFor(event.intersection_id) !== selectedIntersection) return false;
-      }
-
-      if (selectedStatus !== 'ALL') {
-        const isCongested = (event.status === 'CONGESTED' || (event.status as string) === 'ACTIVE') && !event.resolved_at;
-        if (selectedStatus === 'ACTIVE' && !isCongested) return false;
-        if (selectedStatus === 'RESOLVED' && isCongested) return false;
-      }
+      if (selectedIntersection !== 'ALL' && junctionFor(event.intersection_id) !== selectedIntersection) return false;
+      if (selectedStatus === 'ACTIVE' && !isActive(event)) return false;
+      if (selectedStatus === 'RESOLVED' && isActive(event)) return false;
 
       if (timeRange !== 'ALL') {
         const eventTs = typeof event.timestamp === 'number' ? event.timestamp : new Date(event.timestamp).getTime() / 1000;
-        if (timeRange === '15M' && nowSec - eventTs > 15 * 60) return false;
-        if (timeRange === '1H' && nowSec - eventTs > 60 * 60) return false;
-        if (timeRange === '24H' && nowSec - eventTs > 24 * 60 * 60) return false;
+        if (nowSec - eventTs > WINDOW_SECONDS[timeRange]) return false;
       }
 
       return true;
     });
   }, [history, selectedIntersection, selectedStatus, timeRange]);
 
-  const handleResetFilters = () => {
+  const filtered = selectedIntersection !== 'ALL' || selectedStatus !== 'ALL' || timeRange !== 'ALL';
+
+  const resetFilters = () => {
     setSelectedIntersection('ALL');
     setSelectedStatus('ALL');
     setTimeRange('ALL');
   };
 
+  const active = filteredHistory.filter(isActive).length;
+  const unknown = loading || (failed && history.length === 0);
+
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md glass rounded-lg p-gutter-lg">
-        <div>
-          <h2 className="font-headline text-headline-lg text-on-surface flex items-center gap-gutter-sm">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-status-medium/15 border border-status-medium/30 text-status-medium-text">
-              <ShieldAlert size={18} aria-hidden="true" />
-            </span>
-            Congestion Alerts History
-          </h2>
-          <p className="font-body text-label-sm text-on-surface-variant mt-1">
-            Historical record of bottleneck events, threshold breaches, and manual resolutions
-          </p>
-        </div>
-
-        <button
-          onClick={loadHistory}
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] bg-surface-container-high/70 hover:bg-surface-container-highest text-on-surface font-label text-label-sm px-gutter-md rounded-DEFAULT border border-on-surface/15 transition-colors cursor-pointer"
-        >
-          <RotateCcw size={14} aria-hidden="true" />
-          Refresh History
-        </button>
-      </div>
-
-      {/* Filter Toolbar */}
-      <Card
-        title="Filter Alerts"
-        subtitle="Search and refine alert records by location, resolution state, and timeframe"
-        icon={<Filter size={18} />}
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md mt-2">
-          <div>
-            <label htmlFor="alert-location-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1.5">
-              Location / Junction
-            </label>
-            <select
-              id="alert-location-filter"
-              value={selectedIntersection}
-              onChange={(e) => setSelectedIntersection(e.target.value)}
-              className="w-full min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-body-md rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
-            >
-              <option value="ALL">All Intersections & Lanes</option>
-              <option value="junctionA">{junctionName('junctionA')}</option>
-              <option value="junctionB">{junctionName('junctionB')}</option>
-              <option value="junctionC">{junctionName('junctionC')}</option>
-              <option value="junctionD">{junctionName('junctionD')}</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="alert-status-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1.5">
-              Alert Status
-            </label>
-            <select
-              id="alert-status-filter"
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-body-md rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
-            >
-              <option value="ALL">All States (Active & Resolved)</option>
-              <option value="ACTIVE">Active Congestion Only</option>
-              <option value="RESOLVED">Resolved Events Only</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="alert-time-filter" className="block font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-1.5">
-              Timeframe
-            </label>
-            <select
-              id="alert-time-filter"
-              value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value)}
-              className="w-full min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-body-md rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
-            >
-              <option value="ALL">All Time</option>
-              <option value="15M">Last 15 minutes</option>
-              <option value="1H">Last 1 hour</option>
-              <option value="24H">Last 24 hours</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="flex justify-end mt-gutter-md pt-3 border-t border-outline-variant/60">
-          <button
-            onClick={handleResetFilters}
-            className="min-h-[44px] px-3 rounded-DEFAULT text-label-sm font-label text-on-surface-variant hover:text-on-surface hover:bg-on-surface/10 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <RotateCcw size={13} aria-hidden="true" />
-            Reset Filters
+      <PageHeader
+        title="Alerts"
+        note="Past and current traffic jams on the roads."
+        action={
+          <button type="button" className={primaryButton} onClick={loadHistory} disabled={loading}>
+            <RotateCcw size={20} aria-hidden="true" />
+            Refresh
           </button>
-        </div>
-      </Card>
+        }
+      />
 
-      {/* History Table Card */}
-      <Card
-        title={`Alert Records (${filteredHistory.length})`}
-        subtitle="Chronological log of detected bottlenecks"
-        icon={<AlertTriangle size={18} className="text-status-high-text" />}
-      >
-        {loading ? (
-          <div className="flex py-16 justify-center">
-            <LoadingSpinner size="lg" />
-          </div>
-        ) : filteredHistory.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-on-surface-variant">
-            <CheckCircle className="h-10 w-10 text-status-low mb-3" aria-hidden="true" />
-            <p className="text-title-md text-on-surface">No alert records match filters</p>
-            <p className="text-label-sm text-on-surface-variant mt-1">Try resetting your filters or adjusting the timeframe.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto mt-2">
-            <table className="w-full text-left border-collapse text-label-sm">
-              <thead>
-                <tr className="border-b border-on-surface/15 text-on-surface-variant font-semibold uppercase tracking-wider">
-                  <th className="py-3 px-4">Event ID</th>
-                  <th className="py-3 px-4">Location / Lane</th>
-                  <th className="py-3 px-4">Approach</th>
-                  <th className="py-3 px-4">Density Reading</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4">Detected At</th>
-                  <th className="py-3 px-4">Resolved At</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-on-surface/10 text-on-surface">
-                {filteredHistory.map((event, idx) => {
-                  const isActive = (event.status === 'CONGESTED' || (event.status as string) === 'ACTIVE') && !event.resolved_at;
-                  const displayId = event.id ? event.id.substring(0, 18) : `evt-${idx}`;
+      <Stats
+        items={[
+          { label: 'Records shown', value: unknown ? '...' : filteredHistory.length, note: 'From the latest 500 at most' },
+          { label: 'Still active', value: unknown ? '...' : active },
+          { label: 'Resolved', value: unknown ? '...' : filteredHistory.length - active },
+        ]}
+      />
 
-                  return (
-                    <tr key={event.id || `${event.intersection_id}-${idx}`} className="hover:bg-on-surface/5 transition-colors">
-                      <td className="py-3.5 px-4 font-mono text-on-surface-variant" title={event.id}>
-                        {displayId}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-on-surface flex items-center gap-1.5">
-                          <MapPin size={13} className="text-primary shrink-0" aria-hidden="true" />
-                          {junctionName(event.intersection_id)}
-                        </div>
-                        <div className="text-label-sm text-on-surface-variant font-mono mt-0.5">{event.intersection_id}</div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        {event.direction ? (
-                          <span className="inline-block px-2 py-0.5 rounded-full text-label-sm font-semibold bg-status-medium/20 text-status-medium-text border border-status-medium/35">
-                            {event.direction} Bound
-                          </span>
-                        ) : (
-                          <span className="text-on-surface-variant">—</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums">
-                        <span className={isActive ? 'text-status-high-text font-bold' : 'text-on-surface'}>
-                          {event.density_value.toFixed(1)} veh/km
-                        </span>
-                        <span className="text-on-surface-variant block font-sans">Thresh: {event.threshold}</span>
-                      </td>
-                      <td className="py-3.5 px-4 text-center">
-                        <Badge
-                          label={isActive ? 'CONGESTED' : 'RESOLVED'}
-                          variant={isActive ? 'danger' : 'success'}
-                          size="sm"
-                        />
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-on-surface-variant whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <Clock size={13} aria-hidden="true" />
-                          {formatDateTime(event.timestamp)}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-on-surface-variant whitespace-nowrap">
-                        {event.resolved_at ? (
-                          formatDateTime(event.resolved_at)
-                        ) : (
-                          <span className="text-status-high-text font-sans font-semibold">Still Active</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      <section aria-label="Filters" className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+        <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+          Junction
+          <select className={field} value={selectedIntersection} onChange={(e) => setSelectedIntersection(e.target.value)}>
+            <option value="ALL">All junctions</option>
+            {Object.keys(JUNCTION_NAMES).map((id) => (
+              <option key={id} value={id}>{junctionName(id)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+          Status
+          <select className={field} value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
+            <option value="ALL">Active and resolved</option>
+            <option value="ACTIVE">Active only</option>
+            <option value="RESOLVED">Resolved only</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+          Time
+          <select className={field} value={timeRange} onChange={(e) => setTimeRange(e.target.value)}>
+            <option value="ALL">All time</option>
+            <option value="15M">Last 15 minutes</option>
+            <option value="1H">Last hour</option>
+            <option value="24H">Last 24 hours</option>
+          </select>
+        </label>
+        <button type="button" className={quietButton} onClick={resetFilters} disabled={!filtered}>
+          Reset filters
+        </button>
+      </section>
+
+      <section aria-label="Alert records" className="flex flex-col gap-gutter-sm">
+        <h2 className="text-headline-md">Records</h2>
+        {failed && (
+          <StateMessage
+            kind="error"
+            action={<button type="button" className={quietButton} onClick={loadHistory}>Try again</button>}
+          >
+            Could not load alert records.{filteredHistory.length > 0 ? ' Showing the last records received.' : ''}
+          </StateMessage>
         )}
-      </Card>
+        {loading ? (
+          <StateMessage kind="loading">Loading alert records</StateMessage>
+        ) : filteredHistory.length === 0 ? (
+          !failed && (
+            <StateMessage
+              kind="empty"
+              action={filtered && <button type="button" className={quietButton} onClick={resetFilters}>Reset filters</button>}
+            >
+              {filtered ? 'No records match these filters.' : 'No alerts recorded yet.'}
+            </StateMessage>
+          )
+        ) : (
+          <>
+            <ul className="lg:hidden">
+              {filteredHistory.map((event, idx) => (
+                <li key={event.id || `${event.intersection_id}-${idx}`} className="border-t border-outline-variant py-gutter-md">
+                  <div className="flex items-start justify-between gap-gutter-sm">
+                    <div className="min-w-0"><Place event={event} fallbackId={`Event ${idx + 1}`} /></div>
+                    <StatusBadge event={event} />
+                  </div>
+                  <dl className="mt-gutter-sm grid grid-cols-2 gap-gutter-sm">
+                    {[
+                      ['Approach', event.direction ? DIRECTIONS[event.direction] : 'Not known'],
+                      ['Density', `${event.density_value.toFixed(1)} veh/km`],
+                      ['Limit', `${event.threshold} veh/km`],
+                      ['Detected', formatDateTime(event.timestamp)],
+                      ['Resolved', resolvedText(event)],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="text-label-sm text-on-surface-variant">{label}</dt>
+                        <dd className="tabular-nums">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ul>
+
+            <div className="glass hidden rounded-lg p-gutter-sm lg:block">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="text-label-sm text-on-surface-variant">
+                      {['Location', 'Approach', 'Density', 'Status', 'Detected', 'Resolved'].map((head) => (
+                        <th key={head} scope="col" className="p-gutter-sm font-medium">{head}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredHistory.map((event, idx) => (
+                      <tr key={event.id || `${event.intersection_id}-${idx}`} className="border-t border-outline-variant align-top hover:bg-on-surface/5">
+                        <td className="p-gutter-sm"><Place event={event} fallbackId={`Event ${idx + 1}`} /></td>
+                        <td className="p-gutter-sm">{event.direction ? DIRECTIONS[event.direction] : 'Not known'}</td>
+                        <td className="p-gutter-sm tabular-nums">
+                          <span className={`block ${isActive(event) ? 'font-bold text-status-high-text' : ''}`}>
+                            {event.density_value.toFixed(1)} veh/km
+                          </span>
+                          <span className="block text-label-sm text-on-surface-variant">Limit {event.threshold}</span>
+                        </td>
+                        <td className="p-gutter-sm"><StatusBadge event={event} /></td>
+                        <td className="p-gutter-sm tabular-nums">{formatDateTime(event.timestamp)}</td>
+                        <td className={`p-gutter-sm tabular-nums ${isActive(event) ? 'font-bold text-status-high-text' : ''}`}>
+                          {resolvedText(event)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }
