@@ -16,7 +16,7 @@ specific kind — SUMO has no separate vClass per emergency service.
 from __future__ import annotations
 
 import time
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from app.models.emergency import EmergencyEvent, EmergencyVehicleState, EmergencyVehicleType
 from app.models.vehicle import VehicleData
@@ -65,10 +65,16 @@ class EmergencyVehicleDetector:
     # ------------------------------------------------------------------
 
     def detect(
-        self, vehicles: List[VehicleData], sim_time: float
+        self,
+        vehicles: List[VehicleData],
+        sim_time: float,
+        junction_of: Optional[Dict[str, str]] = None,
     ) -> Tuple[List[EmergencyVehicleState], List[EmergencyEvent]]:
         """
         Scan *vehicles* for emergency vehicles and update active state.
+
+        ``junction_of`` (live mode) maps vehicle id to the junction it is
+        approaching. Without it the fixed lane map is used.
 
         Returns
         -------
@@ -86,7 +92,10 @@ class EmergencyVehicleDetector:
                 continue
 
             seen_ids.add(vehicle.vehicle_id)
-            junction_id = _LANE_TO_JUNCTION.get(vehicle.lane_id)
+            if junction_of is None:
+                junction_id = _LANE_TO_JUNCTION.get(vehicle.lane_id)
+            else:
+                junction_id = junction_of.get(vehicle.vehicle_id)
             existing = self._active.get(vehicle.vehicle_id)
 
             if existing is None:

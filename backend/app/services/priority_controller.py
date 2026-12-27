@@ -73,6 +73,7 @@ class EmergencyPriorityController:
         active_emergency_vehicles: List[EmergencyVehicleState],
         density_response: DensityResponse,
         sim_time: float,
+        phase_by_junction: Optional[Dict[str, SignalPhaseType]] = None,
     ) -> Tuple[List[SignalTiming], List[PriorityOverrideEvent]]:
         """
         Given this tick's pure density-based decisions and the currently
@@ -91,6 +92,8 @@ class EmergencyPriorityController:
             level to override records for context — not decision-driving.
         sim_time : float
             Current simulation time, for event records.
+        phase_by_junction : dict, optional
+            Live mode: the real colour of the vehicle's light.
 
         Returns
         -------
@@ -114,6 +117,22 @@ class EmergencyPriorityController:
             vehicle = junction_to_vehicle.get(junction_id)
 
             if vehicle is not None:
+                previous = self._active_overrides.get(junction_id)
+                changed = previous is not None and previous.vehicle_id != vehicle.vehicle_id
+                if changed:   # close the first vehicle's record before opening the next
+                    del self._active_overrides[junction_id]
+                    events.append(
+                        PriorityOverrideEvent(
+                            junction_id=junction_id,
+                            vehicle_id=previous.vehicle_id,
+                            vehicle_type=previous.vehicle_type,
+                            event_type="DEACTIVATED",
+                            normal_duration=previous.normal_duration,
+                            override_duration=EMERGENCY_GREEN_DURATION,
+                            timestamp=now,
+                            sim_time=sim_time,
+                        )
+                    )
                 if junction_id not in self._active_overrides:
                     # ACTIVATED – this junction wasn't overridden last tick.
                     self._active_overrides[junction_id] = _OverrideState(
@@ -122,7 +141,7 @@ class EmergencyPriorityController:
                             vehicle.vehicle_type if isinstance(vehicle.vehicle_type, str)
                             else vehicle.vehicle_type.value
                         ),
-                        normal_duration=timing.duration_seconds,
+                        normal_duration=previous.normal_duration if changed else timing.duration_seconds,
                     )
                     events.append(
                         PriorityOverrideEvent(
@@ -149,7 +168,11 @@ class EmergencyPriorityController:
                 final_signals.append(
                     SignalTiming(
                         junction_id=junction_id,
-                        phase=SignalPhaseType.GREEN,
+                        phase=(
+                            SignalPhaseType.GREEN
+                            if phase_by_junction is None
+                            else phase_by_junction.get(junction_id, SignalPhaseType.RED)
+                        ),
                         duration_seconds=EMERGENCY_GREEN_DURATION,
                         density_level=density_level,
                         triggered_at=now,

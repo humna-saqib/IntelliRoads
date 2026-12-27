@@ -149,6 +149,13 @@ class RLEnvironment:
 
         return experiences
 
+    def forget(self, junction_ids) -> None:
+        """Drop the last state of junctions under emergency preemption, so no
+        training transition spans it."""
+        for junction_id in junction_ids:
+            self._previous_state.pop(junction_id, None)
+            self._previous_duration.pop(junction_id, None)
+
     def get_transition_count(self) -> int:
         """Total experiences produced so far (live in-memory counter)."""
         return self._transition_count
