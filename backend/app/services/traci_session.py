@@ -14,9 +14,13 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from app.services.sumo_view import FAILED, STOPPED, SumoView
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+RESTART_ATTEMPTS = 3     # headless relaunches after sumo-gui stops
+RESTART_RETRIES = 15     # TraCI connection retries (1 s apart) in each
 
 # ---------------------------------------------------------------------------
 # Optional TraCI import – graceful fallback to MOCK mode
@@ -54,6 +58,9 @@ class TraCISession:
         Port for the TraCI TCP connection (default ``8813``).
     step_length : float
         Simulation step length in seconds (default ``1.0``).
+    view : SumoView, optional
+        Run ``sumo-gui`` on a virtual screen so the dashboard can show it.
+        Only the live application passes this.
     """
 
     def __init__(
@@ -62,11 +69,13 @@ class TraCISession:
         host: str = "localhost",
         port: int = 8813,
         step_length: float = 1.0,
+        view: Optional[SumoView] = None,
     ) -> None:
         self.config_path: Path = Path(config_path)
         self.host: str = host
         self.port: int = port
         self.step_length: float = step_length
+        self.view: Optional[SumoView] = view
 
         self._process: Optional[subprocess.Popen] = None  # type: ignore[type-arg]
         self._connected: bool = False
@@ -107,6 +116,21 @@ class TraCISession:
                 f"SUMO config file not found: {self.config_path}"
             )
 
+        if self.view is not None and self.view.reason is None:
+            try:
+                binary, options, env = self.view.prepare()
+                # Bounded retries, and stop at once if sumo-gui exits.
+                self._launch(binary, "0", options, env=env, num_retries=30)
+                self.view.attach(traci)
+                return
+            except Exception as exc:  # noqa: BLE001 - the site must work without the view
+                logger.warning(f"SUMO view could not start ({exc}); using headless SUMO.")
+                self._drop_view()
+
+        if self.view is not None:          # the view failed: headless, whatever SUMO_USE_GUI says
+            self._launch(self._find_sumo_binary(gui=False), "0")
+            return
+
         sumo_binary: str = self._find_sumo_binary()
 
         sumo_delay = os.environ.get("SUMO_DELAY")
@@ -114,6 +138,17 @@ class TraCISession:
             want_gui = os.environ.get("SUMO_USE_GUI", "1").lower() in ("1", "true", "yes")
             sumo_delay = "200" if want_gui else "0"
 
+        self._launch(sumo_binary, sumo_delay)
+
+    def _launch(
+        self,
+        sumo_binary: str,
+        sumo_delay: str,
+        options: Optional[list] = None,
+        env: Optional[dict] = None,
+        num_retries: Optional[int] = None,
+    ) -> None:
+        """Start one SUMO program and connect TraCI to it."""
         cmd = [
             sumo_binary,
             "-c", str(self.config_path),
@@ -122,8 +157,10 @@ class TraCISession:
             "--delay", sumo_delay,
             "--no-step-log", "true",
             "--verbose", "false",
+            "--no-warnings", "true",   # stderr goes to the log: keep it to errors
             "--start",  # auto-run instead of waiting for a manual GUI click
             "--quit-on-end",
+            *(options or []),
         ]
 
         logger.info(f"Spawning SUMO: {' '.join(cmd)}")
@@ -131,7 +168,8 @@ class TraCISession:
             self._process = subprocess.Popen(
                 cmd,
                 stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                # stderr is inherited, so SUMO's errors reach the container log.
+                env=env,
             )
         except FileNotFoundError as exc:
             raise FileNotFoundError(
@@ -142,7 +180,10 @@ class TraCISession:
         time.sleep(1.5)
 
         try:
-            traci.init(port=self.port, host=self.host)
+            if num_retries is None:
+                traci.init(port=self.port, host=self.host)
+            else:
+                traci.init(port=self.port, host=self.host, numRetries=num_retries, proc=self._process)
             self._connected = True
             self._sim_time = traci.simulation.getTime()
             logger.info(
@@ -155,6 +196,10 @@ class TraCISession:
                 f"TraCI could not connect to SUMO on "
                 f"{self.host}:{self.port}.  Is SUMO running?"
             ) from exc
+        except Exception:
+            self._discard_connection()     # leave nothing behind for the next attempt
+            self._terminate_process()
+            raise
 
     def step(self) -> float:
         """
@@ -173,12 +218,20 @@ class TraCISession:
             logger.warning("step() called while not connected – returning cached time.")
             return self._sim_time
 
+        viewing = self.view is not None and self.view.active
         try:
+            if viewing:
+                self.view.before_step()
             traci.simulationStep()
             self._sim_time = traci.simulation.getTime()
+            if viewing:
+                self.view.after_step()
         except Exception as exc:  # noqa: BLE001
             logger.error(f"TraCI step() error: {exc}")
-            self._connected = False
+            if viewing:
+                self._restart_headless()
+            else:
+                self._connected = False
 
         return self._sim_time
 
@@ -199,6 +252,8 @@ class TraCISession:
                 self._connected = False
 
         self._terminate_process()
+        if self.view is not None:
+            self.view.stop()
 
     def reload(self) -> None:
         """Close and restart the session, re-reading the config/route files
@@ -209,6 +264,16 @@ class TraCISession:
         """
         self.close()
         self.start()
+
+    def simulator_died(self) -> bool:
+        """``True`` when sumo-gui has stopped and the next ``step()`` will replace it."""
+        if self.view is None or not self.view.active or self._process is None:
+            return False
+        try:
+            self._process.wait(timeout=0.5)    # a killed program takes a moment to end
+        except subprocess.TimeoutExpired:
+            return False
+        return True
 
     def is_connected(self) -> bool:
         """Return ``True`` if the session is active (including mock mode)."""
@@ -236,8 +301,49 @@ class TraCISession:
     # Internal helpers
     # ------------------------------------------------------------------
 
+    def _drop_view(self, reason: str = FAILED) -> None:
+        """Close sumo-gui and the virtual screen and do not try them again."""
+        self._discard_connection()
+        self._terminate_process()
+        self.view.fail(reason)
+
+    def _discard_connection(self) -> None:
+        """Forget the TraCI connection, even when its program is already gone."""
+        try:
+            traci.close(False)
+        except Exception:  # noqa: BLE001 - there may be no connection
+            # close() keeps the connection registered if it cannot send, and
+            # that would make every later traci.init() fail.
+            pool = traci.connection._connections
+            pool.pop("default", None)
+            pool.pop("", None)
+        self._connected = False
+
+    def _restart_headless(self) -> None:
+        """sumo-gui stopped while running: carry on without it from the same time.
+
+        Vehicles on the road are lost, but the clock keeps going and the data stays real.
+        If no headless SUMO can be started, the server process exits so that it is
+        restarted (Docker), instead of serving mock data.
+        """
+        logger.warning("sumo-gui stopped; restarting the simulation with headless SUMO.")
+        self._drop_view(STOPPED)
+        for attempt in range(1, RESTART_ATTEMPTS + 1):
+            try:
+                self.port = sumolib.miscutils.getFreeSocketPort()
+                self._launch(
+                    self._find_sumo_binary(gui=False), "0",
+                    ["--begin", str(self._sim_time)], num_retries=RESTART_RETRIES,
+                )
+                return
+            except Exception as exc:  # noqa: BLE001
+                logger.error(f"Headless restart {attempt}/{RESTART_ATTEMPTS} failed: {exc}")
+        logger.critical("SUMO cannot be restarted; stopping the server so that it is started again.")
+        getattr(logger, "complete", lambda: None)()   # queued log lines are lost by _exit
+        os._exit(1)
+
     @staticmethod
-    def _find_sumo_binary() -> str:
+    def _find_sumo_binary(gui: Optional[bool] = None) -> str:
         """
         Locate the SUMO binary from the SUMO_HOME env variable or PATH.
 
@@ -248,10 +354,10 @@ class TraCISession:
         ``SUMO_USE_GUI=1`` to explicitly opt into the GUI binary instead.
         """
         binary_override: str | None = os.environ.get("SUMO_BINARY")
-        if binary_override:
+        if binary_override and gui is None:
             return binary_override
 
-        want_gui = os.environ.get("SUMO_USE_GUI", "1").lower() in ("1", "true", "yes")
+        want_gui = os.environ.get("SUMO_USE_GUI", "1").lower() in ("1", "true", "yes") if gui is None else gui
         names = ["sumo-gui", "sumo"] if want_gui else ["sumo", "sumo-gui"]
 
         sumo_home: str | None = os.environ.get("SUMO_HOME")

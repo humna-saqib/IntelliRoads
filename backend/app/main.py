@@ -21,6 +21,7 @@ from app.api.routes import api_router
 from app.core.database import Database
 from app.core.state_store import InMemoryStateStore
 from app.services.traci_session import TraCISession
+from app.services.sumo_view import SumoView
 from app.services.vehicle_data_service import VehicleDataService
 from app.core.threshold_config import threshold_config_service
 from app.services.density_calculator import DensityCalculator
@@ -149,7 +150,9 @@ async def simulate_loop(
             # set_mode() call above doesn't just flip it back to DQN from
             # the stale stored value.
             actual_mode = dqn_controller.get_mode().value
-            if actual_mode != current_mode_str:
+            # A fall back caused by sumo-gui stopping is not stored: the next
+            # step restarts the simulator and the chosen mode carries on.
+            if actual_mode != current_mode_str and not session.simulator_died():
                 await store.set_controller_mode(actual_mode)
 
             # 5.5. Resolve final signals: substitute priority GREEN for any
@@ -293,7 +296,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     os.environ.setdefault("SUMO_USE_GUI", "false")
 
     # Initialise TraCI session and dependencies
-    session = TraCISession(config_path=config_path, step_length=1.0)
+    # SUMO_VIEW=1: run the live simulator as sumo-gui so the site can show its picture.
+    sumo_view = SumoView.from_env()
+    session = TraCISession(config_path=config_path, step_length=1.0, view=sumo_view)
     
     try:
         session.start()
@@ -352,6 +357,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Share state store, ws manager, db logger, and dqn controller with FastAPI application state
     app.state.session = session
+    if sumo_view is not None and session.mock_mode:
+        sumo_view.fail("SUMO is not running.")
+    app.state.sumo_view = sumo_view
     app.state.store = state_store
     app.state.ws_manager = ws_manager
     app.state.db_logger = db_logger

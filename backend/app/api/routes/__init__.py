@@ -18,6 +18,7 @@ from app.api.routes.performance import router as performance_router
 from app.api.routes.rl import router as rl_router
 from app.api.routes.settings import router as settings_router
 from app.api.routes.scenario import router as scenario_router
+from app.api.routes.sumo_view import router as sumo_view_router
 from app.core.security import get_current_user
 
 api_router = APIRouter(prefix="/api")
@@ -40,3 +41,4 @@ api_router.include_router(performance_router, dependencies=protected_deps)
 api_router.include_router(scenario_router, dependencies=protected_deps)
 api_router.include_router(rl_router, dependencies=protected_deps)
 api_router.include_router(settings_router, dependencies=protected_deps)
+api_router.include_router(sumo_view_router, dependencies=protected_deps)

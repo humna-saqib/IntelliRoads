@@ -9,6 +9,7 @@ import SignalStatusGrid from '../components/widgets/SignalStatusGrid';
 import CongestionAlerts from '../components/widgets/CongestionAlerts';
 import DensityChart from '../components/widgets/DensityChart';
 import OccupancyChart from '../components/widgets/OccupancyChart';
+import SumoViewButton from '../components/view/SumoViewButton';
 import VehicleClassChart from '../components/widgets/VehicleClassChart';
 import VehicleTable from '../components/widgets/VehicleTable';
 import ControlModePanel from '../components/widgets/ControlModePanel';
@@ -87,6 +88,7 @@ export default function DashboardPage() {
             canFollow={Boolean(ambulance)}
             className="enter !absolute bottom-gutter-sm left-1/2 z-10 -translate-x-1/2 xl:bottom-gutter-md"
           />
+          <SumoViewButton className="glass !absolute bottom-gutter-md left-[calc(50%+128px)] z-10 !bg-surface max-xl:!hidden" />
         </div>
 
         <div className="relative z-10 flex flex-col gap-gutter-md p-gutter-sm xl:contents">
@@ -116,6 +118,7 @@ export default function DashboardPage() {
                 {jammed.length ? 'View alerts' : 'Open reports'}
               </Link>
             )}
+            <SumoViewButton className="mt-gutter-sm w-full xl:!hidden" />
             {(lost || stale) && (
               <p role="alert" className="mt-gutter-md font-bold text-status-high-text">
                 {stale ? 'No new data. Showing the last data received.' : 'Live feed lost. Refreshing every 3 s.'}
