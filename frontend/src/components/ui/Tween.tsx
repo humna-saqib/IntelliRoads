@@ -17,7 +17,7 @@ export default function Tween({ value }: { value: string | number }) {
     }
     const began = performance.now();
     let frame = requestAnimationFrame(function step(now) {
-      const t = Math.max(0, Math.min(1, (now - began) / 600));
+      const t = Math.max(0, Math.min(1, (now - began) / 300));
       from.current = start + (target - start) * (1 - (1 - t) ** 3);
       setShown(from.current);
       if (t < 1) frame = requestAnimationFrame(step);
