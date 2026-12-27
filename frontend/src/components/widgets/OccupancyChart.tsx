@@ -92,7 +92,7 @@ export default function OccupancyChart() {
           <option key={id} value={id}>{name}</option>
         ))}
       </select>
-      <p className="mt-gutter-sm text-label-sm text-on-surface-variant">
+      <p className="mt-gutter-sm text-on-surface-variant">
         A junction is where roads meet. Pick one of the four to see each road coming into it.
       </p>
 
@@ -106,11 +106,11 @@ export default function OccupancyChart() {
         )
       ) : (
         <>
-          <p className="mt-gutter-md text-label-sm text-on-surface-variant">
+          <p className="mt-gutter-md text-on-surface-variant">
             {selectedJunction === 'all' ? 'Network average' : 'Junction average'}
           </p>
           <p className="flex flex-wrap items-baseline gap-gutter-sm">
-            <span className="text-display-lg tabular-nums">{average.toFixed(1)}%</span>
+            <span className="text-figure">{average.toFixed(1)}%</span>
             <span className={`text-label-lg ${overall.text}`}>{overall.label}</span>
           </p>
 
@@ -118,15 +118,15 @@ export default function OccupancyChart() {
             {rows.map((row) => {
               const state = status(row.percent);
               return (
-                <li key={row.id} className="border-t border-outline-variant py-gutter-sm">
+                <li key={row.id} className="row border-t border-outline-variant py-gutter-sm">
                   <div className="flex justify-between gap-gutter-md">
                     <span className="min-w-0">
                       <span className="block font-semibold">{row.name}</span>
-                      {row.street && <span className="block text-label-sm text-on-surface-variant">{row.street}</span>}
+                      {row.street && <span className="block text-on-surface-variant">{row.street}</span>}
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block tabular-nums">{row.percent.toFixed(1)}%</span>
-                      <span className={`block text-label-sm ${state.text}`}>{LEVEL_WORDS[row.level]} level</span>
+                      <span className={`block ${state.text}`}>{LEVEL_WORDS[row.level]} level</span>
                     </span>
                   </div>
                   <div aria-hidden="true" className="mt-gutter-xs h-2 overflow-hidden rounded-full bg-on-surface/10">
@@ -139,7 +139,7 @@ export default function OccupancyChart() {
         </>
       )}
 
-      <p className="mt-gutter-md text-label-sm text-on-surface-variant">
+      <p className="mt-gutter-md text-on-surface-variant">
         Clear is under 30%. Moderate is 30% to 60%. Severe is 60% or more.
       </p>
     </Card>

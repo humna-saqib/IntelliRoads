@@ -490,7 +490,7 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
               }}
               aria-expanded={j.id === selected}
               aria-label={`${j.name}: ${PHASE_WORD[j.signal]} light, ${j.vehicle_count} vehicles, ${densityWord(j.density)} road`}
-              className="absolute flex h-11 items-center whitespace-nowrap rounded-full"
+              className="absolute flex h-11 items-center whitespace-nowrap rounded-[var(--r-control)]"
               // The side nearest the junction stays put, whatever the text measures.
               style={{
                 top: at.top,
@@ -498,7 +498,7 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
                 transform: (at.left + at.right) / 2 < p(...JUNCTION_XY[j.id])[0] ? 'translateX(-100%)' : undefined,
               }}
             >
-              <span className="flex min-w-[44px] items-center justify-center gap-gutter-xs rounded-full bg-surface px-3 py-1 text-label-sm shadow-md">
+              <span className="flex min-w-[44px] items-center justify-center gap-gutter-xs rounded-[var(--r-control)] bg-surface px-3 py-1 text-label-sm shadow-md">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: `rgb(var(--${PHASE_VAR[j.signal]}))` }} />
                 <span className="font-bold">{name}</span>
                 {note && (
@@ -534,7 +534,7 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
             className="pointer-events-none absolute flex justify-center"
             style={{ left: free.left, width: free.right - free.left, top: free.top + 8 }}
           >
-            {zoom.hint && <span className="rounded-full bg-surface px-3 py-2 text-label-sm font-bold shadow-md">{ZOOM_HINT}</span>}
+            {zoom.hint && <span className="rounded-[var(--r-control)] bg-surface px-3 py-2 text-label-sm font-bold shadow-md">{ZOOM_HINT}</span>}
           </p>
 
           <div

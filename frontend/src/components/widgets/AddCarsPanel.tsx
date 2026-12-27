@@ -130,22 +130,22 @@ export default function AddCarsPanel() {
         <>
           <dl className="grid grid-cols-2 gap-gutter-md">
             <div>
-              <dt className="text-label-sm text-on-surface-variant">Vehicles</dt>
-              <dd className="text-headline-md tabular-nums">{load} in total</dd>
-              <dd className="text-label-sm">Limit for adding {chosen.many}: {limit.cap}</dd>
-              <dd className="text-label-sm text-on-surface-variant">{capacity.on_road} on road, {capacity.waiting} waiting to enter</dd>
+              <dt className="text-on-surface-variant">Vehicles</dt>
+              <dd className="text-headline-md">{load} in total</dd>
+              <dd>Limit for adding {chosen.many}: {limit.cap}</dd>
+              <dd className="text-on-surface-variant">{capacity.on_road} on road, {capacity.waiting} waiting to enter</dd>
             </div>
             <div>
-              <dt className="text-label-sm text-on-surface-variant">Average wait now</dt>
-              <dd className="text-headline-md tabular-nums">{kpis ? `${kpis.average_wait_time.toFixed(1)} s` : '...'}</dd>
-              <dd className="text-label-sm text-on-surface-variant">For vehicles on the road</dd>
+              <dt className="text-on-surface-variant">Average wait now</dt>
+              <dd className="text-headline-md">{kpis ? `${kpis.average_wait_time.toFixed(1)} s` : '...'}</dd>
+              <dd className="text-on-surface-variant">For vehicles on the road</dd>
             </div>
           </dl>
 
           <form onSubmit={submit} noValidate className="mt-gutter-lg">
             <fieldset disabled={problem !== null} className="grid grid-cols-1 gap-gutter-md disabled:opacity-60 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <label className="block">
-                <span className="mb-gutter-xs block text-label-sm">Number to add</span>
+                <span className="mb-gutter-xs block">Number to add</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -161,7 +161,7 @@ export default function AddCarsPanel() {
                 />
               </label>
               <label className="block">
-                <span className="mb-gutter-xs block text-label-sm">Vehicle type</span>
+                <span className="mb-gutter-xs block">Vehicle type</span>
                 <select value={type} onChange={(e) => { setType(e.target.value as VehicleType); setNote(null); }} className={field}>
                   {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
@@ -174,7 +174,7 @@ export default function AddCarsPanel() {
           </form>
 
           {!problem && (
-            <p id="add-cars-help" className={`mt-gutter-sm text-label-sm ${invalid ? 'font-bold text-status-high-text' : 'text-on-surface-variant'}`}>
+            <p id="add-cars-help" className={`mt-gutter-sm ${invalid ? 'font-bold text-status-high-text' : 'text-on-surface-variant'}`}>
               {full
                 ? `Limit reached. Adding ${chosen.many} stops at ${limit.cap} vehicles. ${others.length ? `You can still add ${others.join(' or ')}.` : 'Normal traffic still arrives, so the count can go higher.'}`
                 : `Enter a number from 1 to ${max}. There is room for ${limit.room} more, and each add is at most ${capacity.max_per_add}.${type === 'bus' ? ' Buses have a lower limit because they take more road.' : ''}`}

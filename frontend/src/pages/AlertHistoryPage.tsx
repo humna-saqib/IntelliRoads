@@ -38,9 +38,9 @@ function Place({ event, fallbackId }: { event: CongestionEvent; fallbackId: stri
     <>
       <span className="block font-bold">{junction}</span>
       {junctionFor(event.intersection_id) !== event.intersection_id && (
-        <span className="block text-label-sm text-on-surface-variant">{laneName(event.intersection_id)}</span>
+        <span className="block text-on-surface-variant">{laneName(event.intersection_id)}</span>
       )}
-      <span className="block break-all text-label-sm text-on-surface-variant" title={event.id}>
+      <span className="block break-all text-on-surface-variant" title={event.id}>
         {event.id ? event.id.substring(0, 18) : fallbackId}
       </span>
     </>
@@ -137,7 +137,7 @@ export default function AlertHistoryPage() {
       />
 
       <section aria-label="Filters" className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-        <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+        <label className="flex flex-col gap-gutter-xs text-on-surface-variant">
           Junction
           <select className={field} value={selectedIntersection} onChange={(e) => setSelectedIntersection(e.target.value)}>
             <option value="ALL">All junctions</option>
@@ -146,7 +146,7 @@ export default function AlertHistoryPage() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+        <label className="flex flex-col gap-gutter-xs text-on-surface-variant">
           Status
           <select className={field} value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
             <option value="ALL">Active and resolved</option>
@@ -154,7 +154,7 @@ export default function AlertHistoryPage() {
             <option value="RESOLVED">Resolved only</option>
           </select>
         </label>
-        <label className="flex flex-col gap-gutter-xs text-label-sm text-on-surface-variant">
+        <label className="flex flex-col gap-gutter-xs text-on-surface-variant">
           Time
           <select className={field} value={timeRange} onChange={(e) => setTimeRange(e.target.value)}>
             <option value="ALL">All time</option>
@@ -193,7 +193,7 @@ export default function AlertHistoryPage() {
           <>
             <ul className="lg:hidden">
               {filteredHistory.map((event, idx) => (
-                <li key={event.id || `${event.intersection_id}-${idx}`} className="border-t border-outline-variant py-gutter-md">
+                <li key={event.id || `${event.intersection_id}-${idx}`} className="row border-t border-outline-variant py-gutter-md">
                   <div className="flex items-start justify-between gap-gutter-sm">
                     <div className="min-w-0"><Place event={event} fallbackId={`Event ${idx + 1}`} /></div>
                     <StatusBadge event={event} />
@@ -207,7 +207,7 @@ export default function AlertHistoryPage() {
                       ['Resolved', resolvedText(event)],
                     ].map(([label, value]) => (
                       <div key={label}>
-                        <dt className="text-label-sm text-on-surface-variant">{label}</dt>
+                        <dt className="text-on-surface-variant">{label}</dt>
                         <dd className="tabular-nums">{value}</dd>
                       </div>
                     ))}
@@ -220,7 +220,7 @@ export default function AlertHistoryPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="text-label-sm text-on-surface-variant">
+                    <tr className="text-on-surface-variant">
                       {['Location', 'Approach', 'Density', 'Status', 'Detected', 'Resolved'].map((head) => (
                         <th key={head} scope="col" className="p-gutter-sm font-medium">{head}</th>
                       ))}
@@ -228,14 +228,14 @@ export default function AlertHistoryPage() {
                   </thead>
                   <tbody>
                     {filteredHistory.map((event, idx) => (
-                      <tr key={event.id || `${event.intersection_id}-${idx}`} className="border-t border-outline-variant align-top hover:bg-on-surface/5">
+                      <tr key={event.id || `${event.intersection_id}-${idx}`} className="border-t border-outline-variant align-top">
                         <td className="p-gutter-sm"><Place event={event} fallbackId={`Event ${idx + 1}`} /></td>
                         <td className="p-gutter-sm">{event.direction ? DIRECTIONS[event.direction] : 'Not known'}</td>
                         <td className="p-gutter-sm tabular-nums">
                           <span className={`block ${isActive(event) ? 'font-bold text-status-high-text' : ''}`}>
                             {event.density_value.toFixed(1)} veh/km
                           </span>
-                          <span className="block text-label-sm text-on-surface-variant">Limit {event.threshold}</span>
+                          <span className="block text-on-surface-variant">Limit {event.threshold}</span>
                         </td>
                         <td className="p-gutter-sm"><StatusBadge event={event} /></td>
                         <td className="p-gutter-sm tabular-nums">{formatDateTime(event.timestamp)}</td>

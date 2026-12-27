@@ -28,7 +28,7 @@ export default function ZoomControls({ onIn, onOut, onReset, canIn, canOut, canR
           title={label}
           aria-disabled={!can}
           onClick={can ? run : undefined}
-          className={clsx('flex h-11 w-11 items-center justify-center rounded-full text-on-surface', !can && 'cursor-default opacity-40')}
+          className={clsx('flex h-11 w-11 !px-0 items-center justify-center rounded-full text-on-surface', !can && 'cursor-default opacity-40')}
         >
           <Icon size={20} aria-hidden="true" />
         </button>

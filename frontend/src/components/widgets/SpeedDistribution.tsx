@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTraffic } from '../../context/TrafficContext';
 import { useDrawOnce } from '../../hooks/useDrawOnce';
 import StateMessage from '../ui/StateMessage';
+import { ActivePoint, axis, cursorLine, gridLines, tooltipStyle } from '../ui/chart';
 import {
   AreaChart,
   Area,
@@ -50,7 +51,7 @@ export default function SpeedDistribution() {
   return (
     <section aria-labelledby="speed-heading">
       <h2 id="speed-heading" className="text-headline-md">Speed over time</h2>
-      <p className="text-label-sm text-on-surface-variant">
+      <p className="text-on-surface-variant">
         Average speed of vehicles in m/s. The red line marks 2 m/s, below which a vehicle counts as waiting.
       </p>
       <div className="mt-gutter-md h-64 w-full">
@@ -64,37 +65,25 @@ export default function SpeedDistribution() {
           )
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={history} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
+            <AreaChart accessibilityLayer data={history} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
               <defs>
                 <linearGradient id="speedGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="rgb(var(--accent))" stopOpacity={0.45} />
+                  <stop offset="5%" stopColor="rgb(var(--accent))" stopOpacity={0.2} />
                   <stop offset="95%" stopColor="rgb(var(--accent))" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line) / 0.6)" vertical={false} />
+              <CartesianGrid {...gridLines} />
               <XAxis
                 dataKey="timeLabel"
-                stroke="rgb(var(--mut))"
-                fontSize={14}
-                tickLine={false}
-                axisLine={{ stroke: 'rgb(var(--line))' }}
+                {...axis}
               />
               <YAxis
-                stroke="rgb(var(--mut))"
-                fontSize={14}
-                tickLine={false}
-                axisLine={{ stroke: 'rgb(var(--line))' }}
+                {...axis}
                 domain={[0, 'auto']}
               />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: 'rgb(var(--surface) / 0.96)',
-                  border: '1px solid rgb(var(--line))',
-                  borderRadius: '12px',
-                  color: 'rgb(var(--ink))',
-                  fontSize: '14px',
-                }}
-                labelClassName="font-semibold"
+                {...tooltipStyle}
+                cursor={cursorLine}
               />
               <ReferenceLine
                 y={2}
@@ -110,6 +99,7 @@ export default function SpeedDistribution() {
                 name="Average speed (m/s)"
                 stroke="rgb(var(--accent))"
                 strokeWidth={2}
+                activeDot={<ActivePoint />}
                 fillOpacity={1}
                 fill="url(#speedGlow)"
               />

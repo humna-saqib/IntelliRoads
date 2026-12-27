@@ -2,6 +2,7 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTraffic } from '../../context/TrafficContext';
 import { useDrawOnce } from '../../hooks/useDrawOnce';
 import Card from '../ui/Card';
+import { tooltipStyle } from '../ui/chart';
 import StateMessage from '../ui/StateMessage';
 
 const TYPES = [
@@ -35,8 +36,8 @@ export default function VehicleClassChart() {
         <>
           <div className="relative h-56">
             <p className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-headline-lg tabular-nums">{total}</span>
-              <span className="text-label-sm text-on-surface-variant">vehicles</span>
+              <span className="text-figure">{total}</span>
+              <span className="text-on-surface-variant">vehicles</span>
             </p>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -58,13 +59,7 @@ export default function VehicleClassChart() {
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'rgb(var(--surface) / 0.96)',
-                    border: '1px solid rgb(var(--line))',
-                    borderRadius: '16px',
-                    fontSize: '14px',
-                  }}
-                  itemStyle={{ color: 'rgb(var(--ink))' }}
+                  {...tooltipStyle}
                   formatter={(value: number) => `${value} vehicles`}
                 />
               </PieChart>
@@ -73,11 +68,11 @@ export default function VehicleClassChart() {
 
           <ul className="mt-gutter-sm">
             {data.map((d) => (
-              <li key={d.key} className="flex items-center gap-gutter-sm border-t border-outline-variant py-gutter-sm">
+              <li key={d.key} className="row flex items-center gap-gutter-sm border-t border-outline-variant py-gutter-sm">
                 <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ background: d.color }} />
                 <span>{d.label}</span>
                 <span className="ml-auto font-semibold tabular-nums">{d.value}</span>
-                <span className="w-16 text-right text-label-sm tabular-nums text-on-surface-variant">{d.pct.toFixed(1)}%</span>
+                <span className="w-16 text-right tabular-nums text-on-surface-variant">{d.pct.toFixed(1)}%</span>
               </li>
             ))}
           </ul>

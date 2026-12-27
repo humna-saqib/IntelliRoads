@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
-import clsx from 'clsx';
 import { fetchControllerMode, setControllerMode, type ControllerMode } from '../../services/api';
 
 const POLL_INTERVAL_MS = 5000;
@@ -58,7 +57,7 @@ export default function ControlModePanel({ onStatus }: { onStatus?: (label: stri
 
   return (
     <div>
-      <div role="group" aria-label="Who controls the lights" className="flex gap-gutter-xs rounded-full border border-outline-variant p-gutter-xs">
+      <div role="group" aria-label="Who controls the lights" className="seg">
         {MODES.map((m) => (
           <button
             key={m.value}
@@ -66,23 +65,20 @@ export default function ControlModePanel({ onStatus }: { onStatus?: (label: stri
             disabled={switching || mode === null}
             onClick={() => handleSwitch(m.value)}
             aria-pressed={mode === m.value}
-            className={clsx(
-              'min-h-[44px] flex-1 rounded-full px-gutter-md text-label-lg disabled:cursor-not-allowed disabled:opacity-60',
-              mode === m.value ? 'bg-primary text-on-primary' : 'text-on-surface',
-            )}
+            className="flex-1 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {m.label}
           </button>
         ))}
       </div>
       {(switching || (mode === null && !error)) && (
-        <p className="mt-gutter-sm flex items-center gap-gutter-sm text-label-sm text-on-surface-variant">
+        <p className="mt-gutter-sm flex items-center gap-gutter-sm text-on-surface-variant">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
           {switching ? 'Switching' : 'Loading mode'}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-gutter-sm flex items-center gap-gutter-sm text-label-sm text-status-high-text">
+        <p role="alert" className="mt-gutter-sm flex items-center gap-gutter-sm text-status-high-text">
           <AlertTriangle size={16} aria-hidden="true" />
           {error}
         </p>

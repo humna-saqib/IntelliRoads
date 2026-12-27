@@ -47,9 +47,9 @@ export default function MapPage() {
           <MapKey className="mb-gutter-md" />
           <ul>
             {intersections.map((i) => (
-              <li key={i.id} className="border-t border-outline-variant py-gutter-sm">
+              <li key={i.id} className="row border-t border-outline-variant py-gutter-sm">
                 <p className="font-bold">{i.name}</p>
-                <p className="text-label-sm text-on-surface-variant">
+                <p className="text-on-surface-variant">
                   {i.signal.charAt(0) + i.signal.slice(1).toLowerCase()} light, {i.vehicle_count} vehicles,{' '}
                   {i.density.toFixed(1)} per km, {i.congestion_status === 'CONGESTED' ? 'congested' : 'clear'}
                 </p>
