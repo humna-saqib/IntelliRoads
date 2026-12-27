@@ -5,6 +5,7 @@ import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { AlertTriangle, Filter, RotateCcw, Clock, MapPin, CheckCircle, ShieldAlert } from 'lucide-react';
+import { junctionFor, junctionName } from '../utils/junctions';
 
 export default function AlertHistoryPage() {
   const [loading, setLoading] = useState<boolean>(true);
@@ -48,23 +49,12 @@ export default function AlertHistoryPage() {
     });
   };
 
-  const getJunctionName = (id: string) => {
-    if (!id) return 'Unknown Junction';
-    if (id.includes('A') || id.includes('junctionA')) return 'Intersection A (NW Square)';
-    if (id.includes('B') || id.includes('junctionB')) return 'Intersection B (NE Plaza)';
-    if (id.includes('C') || id.includes('junctionC')) return 'Intersection C (SE Gateway)';
-    if (id.includes('D') || id.includes('junctionD')) return 'Intersection D (SW Crossing)';
-    return id;
-  };
-
   const filteredHistory = useMemo(() => {
     const nowSec = Date.now() / 1000;
 
     return history.filter((event) => {
       if (selectedIntersection !== 'ALL') {
-        const matchesInter =
-          event.intersection_id.toLowerCase().includes(selectedIntersection.toLowerCase());
-        if (!matchesInter) return false;
+        if (junctionFor(event.intersection_id) !== selectedIntersection) return false;
       }
 
       if (selectedStatus !== 'ALL') {
@@ -133,10 +123,10 @@ export default function AlertHistoryPage() {
               className="w-full min-h-[44px] bg-surface-container-low/80 border border-outline-variant text-on-surface text-body-md rounded-DEFAULT px-3 py-2 focus:outline-none focus:border-primary transition-colors"
             >
               <option value="ALL">All Intersections & Lanes</option>
-              <option value="junctionA">Intersection A (Northwest)</option>
-              <option value="junctionB">Intersection B (Northeast)</option>
-              <option value="junctionC">Intersection C (Southeast)</option>
-              <option value="junctionD">Intersection D (Southwest)</option>
+              <option value="junctionA">{junctionName('junctionA')}</option>
+              <option value="junctionB">{junctionName('junctionB')}</option>
+              <option value="junctionC">{junctionName('junctionC')}</option>
+              <option value="junctionD">{junctionName('junctionD')}</option>
             </select>
           </div>
 
@@ -228,7 +218,7 @@ export default function AlertHistoryPage() {
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-on-surface flex items-center gap-1.5">
                           <MapPin size={13} className="text-primary shrink-0" aria-hidden="true" />
-                          {getJunctionName(event.intersection_id)}
+                          {junctionName(event.intersection_id)}
                         </div>
                         <div className="text-label-sm text-on-surface-variant font-mono mt-0.5">{event.intersection_id}</div>
                       </td>

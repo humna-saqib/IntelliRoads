@@ -11,6 +11,7 @@ import asyncio
 import time
 from typing import Dict, List, Optional
 
+from app.core.junctions import JUNCTION_LANES
 from app.models.congestion import CongestionResponse
 from app.models.density import DensityResponse
 from app.models.emergency import EmergencyResponse
@@ -146,20 +147,13 @@ class InMemoryStateStore:
             junctions = ["junctionA", "junctionB", "junctionC", "junctionD"]
             names = ["Northwest Square", "Northeast Plaza", "Southeast Gateway", "Southwest Crossing"]
             
-            junction_lanes = {
-                "junctionA": ["lane_A_west_in", "lane_A_north_in", "lane_AB_west", "lane_AD_north"],
-                "junctionB": ["lane_AB_east", "lane_B_east_in", "lane_B_north_in", "lane_BC_north"],
-                "junctionC": ["lane_CD_east", "lane_BC_south", "lane_C_east_in", "lane_C_south_in"],
-                "junctionD": ["lane_D_west_in", "lane_CD_west", "lane_AD_south", "lane_D_south_in"],
-            }
-
             for idx, (j_id, name) in enumerate(zip(junctions, names)):
                 # Default values
                 sig_phase = "GREEN"
                 cong_status = "CLEAR"
                 v_count = 0
                 density_val = 0.0
-                approach_lanes = junction_lanes.get(j_id, [])
+                approach_lanes = JUNCTION_LANES.get(j_id, [])
 
                 # Extract vehicle count and density (sum vehicles, max density)
                 if self._density:

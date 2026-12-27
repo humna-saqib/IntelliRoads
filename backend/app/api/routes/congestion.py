@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from app.core.junctions import JUNCTION_LANES
 from app.core.state_store import InMemoryStateStore
 from app.models.congestion import (
     CongestionEvent,
@@ -133,7 +134,11 @@ async def get_congestion_history(
     if status and status.upper() != "ALL":
         events = [e for e in events if e.status == status.upper()]
     if intersection_id and intersection_id.strip():
-        target = intersection_id.strip().lower()
-        events = [e for e in events if target in e.intersection_id.lower()]
+        target = intersection_id.strip()
+        lanes = JUNCTION_LANES.get(target)
+        if lanes:
+            events = [e for e in events if e.intersection_id in lanes]
+        else:
+            events = [e for e in events if target.lower() in e.intersection_id.lower()]
     return events[:limit]
 
