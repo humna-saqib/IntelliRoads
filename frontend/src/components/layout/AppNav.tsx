@@ -42,7 +42,10 @@ export default function AppNav({ onLogout }: { onLogout: () => void }) {
   return (
     <>
       <header className="glass !absolute inset-x-gutter-sm top-gutter-sm z-30 flex h-16 items-center gap-gutter-sm rounded-full px-gutter-md lg:inset-x-gutter-md lg:top-gutter-md lg:px-gutter-lg">
-        <span className="text-headline-md lg:mr-gutter-md">IntelliRoads</span>
+        <span className="flex items-center gap-gutter-sm text-headline-md lg:mr-gutter-md">
+          <img src="/favicon.svg" alt="" className="h-8 w-8" />
+          IntelliRoads
+        </span>
         <nav aria-label="Main" className="hidden gap-gutter-xs lg:flex">
           {PAGES.map(({ to, label }) => (
             <NavLink
