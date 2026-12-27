@@ -15,6 +15,7 @@ actually configures something.
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 from pathlib import Path
@@ -33,7 +34,10 @@ DEFAULT_LOW_THRESHOLD: float = 20.0
 DEFAULT_MEDIUM_THRESHOLD: float = 40.0
 DEFAULT_CONGESTION_THRESHOLD: float = 40.0
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "threshold_config.json"
+# INTELLIROADS_DATA_DIR moves saved data out of the code folder, so updates do not replace it.
+CONFIG_PATH = Path(
+    os.getenv("INTELLIROADS_DATA_DIR") or Path(__file__).resolve().parent.parent.parent / "data"
+) / "threshold_config.json"
 
 KNOWN_JUNCTIONS = ["junctionA", "junctionB", "junctionC", "junctionD"]
 

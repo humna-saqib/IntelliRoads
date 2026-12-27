@@ -1,0 +1,43 @@
+name: intelliroads
+
+services:
+  app:
+    build: { context: .., target: app }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ALLOWED_ORIGINS: https://${DOMAIN},https://www.${DOMAIN}
+    volumes:
+      - state:/state
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  web:
+    build: { context: .., target: web }
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - certificates:/etc/letsencrypt:ro
+      - challenge:/var/www/certbot:ro
+    depends_on: [app]
+    logging: *logs
+
+  certbot:
+    image: certbot/certbot:v3.1.0
+    restart: unless-stopped
+    entrypoint: ["sh", "/certbot.sh"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./certbot.sh:/certbot.sh:ro
+      - certificates:/etc/letsencrypt
+      - challenge:/var/www/certbot
+    logging: *logs
+
+volumes:
+  state:         # database and settings. Kept across updates.
+  certificates:
+  challenge:

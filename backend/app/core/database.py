@@ -7,6 +7,7 @@ telemetry, and creates the schema (tables + indexes) on first connect.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -16,7 +17,10 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-DB_PATH: Path = Path(__file__).resolve().parent.parent.parent / "data" / "intelliroads.db"
+# INTELLIROADS_DATA_DIR moves saved data out of the code folder, so updates do not replace it.
+DB_PATH: Path = Path(
+    os.getenv("INTELLIROADS_DATA_DIR") or Path(__file__).resolve().parent.parent.parent / "data"
+) / "intelliroads.db"
 
 # ---------------------------------------------------------------------------
 # Schema

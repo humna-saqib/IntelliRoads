@@ -11,12 +11,16 @@ SUMOEnvironment episodes.
 from __future__ import annotations
 
 import json
+import os
 import random
 import sqlite3
 from pathlib import Path
 from typing import List, NamedTuple
 
-DB_PATH: Path = Path(__file__).resolve().parent.parent.parent / "data" / "intelliroads.db"
+# INTELLIROADS_DATA_DIR moves saved data out of the code folder, so updates do not replace it.
+DB_PATH: Path = Path(
+    os.getenv("INTELLIROADS_DATA_DIR") or Path(__file__).resolve().parent.parent.parent / "data"
+) / "intelliroads.db"
 
 # Fixed action <-> index mapping, shared by the replay buffer and DQNAgent.
 ACTION_TO_INDEX = {"DECREASE_GREEN": 0, "KEEP_SAME": 1, "INCREASE_GREEN": 2}
