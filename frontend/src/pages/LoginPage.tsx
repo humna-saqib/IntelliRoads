@@ -56,11 +56,11 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
       <div className="relative mx-auto flex max-w-xl flex-col px-gutter-md pb-gutter-xl min-[900px]:grid min-[900px]:min-h-screen min-[900px]:max-w-none min-[900px]:grid-cols-[minmax(0,560px)_1fr_360px] min-[900px]:grid-rows-[auto_1fr_auto] min-[900px]:gap-x-gutter-xl min-[900px]:px-[48px] min-[900px]:py-gutter-xl">
         <p className="absolute left-gutter-md top-gutter-md flex items-center gap-gutter-sm text-headline-md font-bold min-[900px]:static min-[900px]:col-span-3 max-[899px]:-translate-y-[min(84.6vw,420px)]">
-          <span aria-hidden="true" className="h-6 w-2 rounded-full bg-[#3D8BFF]" />
+          <img src="/favicon.svg" alt="" className="h-8 w-8" />
           IntelliRoads
         </p>
 
-        <section className="mt-gutter-md min-[900px]:mt-0 min-[900px]:col-start-1 min-[900px]:row-start-2 min-[900px]:self-center">
+        <section className="enter mt-gutter-md min-[900px]:mt-0 min-[900px]:col-start-1 min-[900px]:row-start-2 min-[900px]:self-center">
           <h1 className="text-[32px] font-extrabold leading-[1.04] tracking-tight min-[900px]:text-[clamp(40px,4.2vw,56px)]">
             Traffic lights <br className="hidden min-[900px]:block" />that think. <span className="block text-[#3D8BFF]">Ambulances <br className="hidden min-[900px]:block" />go first.</span>
           </h1>
@@ -69,7 +69,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           </p>
         </section>
 
-        <main className="mt-gutter-lg rounded-md bg-white p-gutter-lg text-[#0B1220] shadow-2xl min-[900px]:col-start-3 min-[900px]:row-start-2 min-[900px]:mt-0 min-[900px]:self-center min-[900px]:p-gutter-xl">
+        <main className="enter enter-2 mt-gutter-lg rounded-md bg-white p-gutter-lg text-[#0B1220] shadow-2xl min-[900px]:col-start-3 min-[900px]:row-start-2 min-[900px]:mt-0 min-[900px]:self-center min-[900px]:p-gutter-xl">
           <h2 className="mb-gutter-lg text-headline-md">Open the dashboard</h2>
 
           {error && (
@@ -114,7 +114,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
               type="submit"
               disabled={isSubmitting}
               aria-busy={isSubmitting}
-              className="mt-gutter-sm flex min-h-[48px] w-full items-center justify-center gap-gutter-sm rounded bg-[#0A5CE6] font-bold text-white hover:bg-[#084BBD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0B1220] disabled:opacity-70"
+              className="mt-gutter-sm flex min-h-[48px] w-full items-center justify-center gap-gutter-sm rounded bg-[#0A5CE6] font-bold text-white transition duration-200 hover:bg-[#084BBD] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0B1220] disabled:opacity-70"
             >
               {isSubmitting && <Loader2 size={20} className="animate-spin" aria-hidden="true" />}
               {isSubmitting ? 'Signing in' : 'Sign in'}
@@ -122,7 +122,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           </form>
         </main>
 
-        <ul className="mt-gutter-lg flex flex-col gap-gutter-sm text-[#D3DAE8] min-[900px]:col-span-3 min-[900px]:row-start-3 min-[900px]:mt-0 min-[900px]:flex-row min-[900px]:gap-gutter-xl">
+        <ul className="enter enter-3 mt-gutter-lg flex flex-col gap-gutter-sm text-[#D3DAE8] min-[900px]:col-span-3 min-[900px]:row-start-3 min-[900px]:mt-0 min-[900px]:flex-row min-[900px]:gap-gutter-xl">
           {KEY.map(([mark, text]) => (
             <li key={text} className="flex items-center gap-gutter-sm">
               <span aria-hidden="true" className={`h-2 rounded-full ${mark}`} />

@@ -4,28 +4,26 @@ import type { VehicleData } from '../types/traffic';
 type XY = { x: number; y: number };
 
 /** Glide vehicles between data updates so they do not jump. */
-export function useSmoothPositions(vehicles: VehicleData[], duration = 900): Map<string, XY> {
+export function useSmoothPositions(vehicles: VehicleData[]): Map<string, XY> {
   const [shown, setShown] = useState<Map<string, XY>>(new Map());
   const current = useRef<Map<string, XY>>(new Map());
+  const arrived = useRef(0);
 
   useEffect(() => {
     const from = current.current;
     const to = new Map(vehicles.map((v) => [v.vehicle_id, { x: v.position_x ?? 0, y: v.position_y ?? 0 }]));
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const started = performance.now();
+    // Time since the last update, kept within sensible limits.
+    const duration = Math.min(1500, Math.max(400, started - arrived.current));
+    arrived.current = started;
     let frame = 0;
-    let drawn = 0;
     const moved =
       from.size !== to.size ||
       [...to].some(([id, end]) => from.get(id)?.x !== end.x || from.get(id)?.y !== end.y);
     if (!moved) return undefined;
 
     const step = (now: number) => {
-      if (now - drawn < 33 && now - started < duration) {
-        frame = requestAnimationFrame(step);
-        return;
-      }
-      drawn = now;
       const t = still ? 1 : Math.min(1, (now - started) / duration);
       const next = new Map<string, XY>();
       to.forEach((end, id) => {
@@ -40,7 +38,7 @@ export function useSmoothPositions(vehicles: VehicleData[], duration = 900): Map
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [vehicles, duration]);
+  }, [vehicles]);
 
   return shown;
 }
