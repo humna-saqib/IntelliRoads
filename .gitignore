@@ -239,3 +239,7 @@ playwright/.cache/
 frontend/test-results/
 frontend/playwright-report/
 coverage/
+
+# Locally approved retrained model
+backend/data/models/active_model.json
+backend/training_runs/retrain/

@@ -75,6 +75,9 @@ async def set_controller_mode(
         )
 
     mode_enum = ControllerMode(requested_mode)
+    locked = getattr(dqn_controller, "locked_rule_based", False) is True
+    if locked and mode_enum != ControllerMode.RULE_BASED:
+        raise HTTPException(status_code=409, detail="The DDQN model is not loaded. The rule-based system stays in control.")
     dqn_controller.set_mode(mode_enum)
     await store.set_controller_mode(requested_mode)
     return {"status": "success", "mode": requested_mode}

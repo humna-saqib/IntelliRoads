@@ -108,7 +108,7 @@ def test_mock_mode_keeps_legacy_controller(monkeypatch):
 def test_missing_model_keeps_legacy_controller(monkeypatch, tmp_path):
     monkeypatch.delenv(live.MODEL_SELECTOR_ENV, raising=False)
     monkeypatch.setattr(live, "DEFAULT_MODEL_PATH", tmp_path / "missing.pt")
-    monkeypatch.setattr(live, "load_fyp_model", lambda: (_ for _ in ()).throw(FypModelError("missing")))
+    monkeypatch.setattr(live, "load_fyp_model", lambda *args: (_ for _ in ()).throw(FypModelError("missing")))
     assert try_build_fyp_controller(SimpleNamespace(mock_mode=False), None) is None
 
 

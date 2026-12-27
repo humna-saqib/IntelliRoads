@@ -15,7 +15,7 @@ const MODES: { value: ControllerMode; label: string; description: string; icon: 
   },
   {
     value: 'DQN',
-    label: 'DQN (AI)',
+    label: 'DDQN (AI)',
     description: 'Trained reinforcement-learning agent',
     icon: <Cpu size={15} />,
   },
@@ -54,7 +54,7 @@ export default function ControlModePanel() {
       const res = await setControllerMode(target);
       setMode(res.mode);
     } catch {
-      setError(`Failed to switch to ${target === 'DQN' ? 'DQN' : 'Rule-Based'} mode. Still running previous mode.`);
+      setError(`Failed to switch to ${target === 'DQN' ? 'DDQN' : 'Rule-Based'} mode. Still running previous mode.`);
       setMode(previousMode);
     } finally {
       setSwitching(false);

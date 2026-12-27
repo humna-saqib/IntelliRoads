@@ -95,7 +95,7 @@ export default function ReportsPage() {
         return;
       }
       const { model } = await fetchActiveModel();
-      setAiStatus(model.startsWith('legacy') ? 'AI on (old demo model)' : 'AI on (DQN model)');
+      setAiStatus(model.startsWith('legacy') ? 'AI on (old demo model)' : 'AI on (DDQN model)');
     } catch (err) {
       console.error('Failed to fetch AI status:', err);
       setAiStatus('Not available');

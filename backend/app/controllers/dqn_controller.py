@@ -85,10 +85,15 @@ class DQNController:
 
     held_junctions: frozenset = frozenset()  # under emergency preemption: keep phase
 
+    #: True when the main model could not be loaded: only the rule system may drive
+    locked_rule_based = False
+
     def set_mode(self, mode: ControllerMode | str) -> None:
         """Switch active controller mode (RULE_BASED vs DQN)."""
         if isinstance(mode, str):
             mode = ControllerMode(mode.upper())
+        if self.locked_rule_based:
+            mode = ControllerMode.RULE_BASED
         self.mode = mode
         logger.info(f"DQNController mode set to: {self.mode.value}")
 

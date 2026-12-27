@@ -37,7 +37,7 @@ from app.services.rl_environment import RLEnvironment
 from app.agent.dqn_agent import DQNAgent
 from app.environment.sumo_environment import SUMOEnvironment
 from app.controllers.dqn_controller import DQNController, ControllerMode
-from app.controllers.fyp_dqn_controller import try_build_fyp_controller
+from app.controllers.fyp_dqn_controller import ai_model_failed, try_build_fyp_controller
 from app.models.emergency import EmergencyResponse
 from app.models.signal import SignalResponse
 from app.websocket.manager import WebSocketManager, websocket_endpoint
@@ -135,6 +135,7 @@ async def simulate_loop(
                 vehicles=vehicles,
                 occupancy_response=occupancy_response,
                 throughput=1,
+                epsilon=0.0,   # live signals: no random actions
             )
             # Held junctions had no controller decision: keep them out of the
             # decision log, the metrics and the training data.
@@ -336,6 +337,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     if fyp_controller is not None:
         dqn_controller = fyp_controller
         logger.info("Live DQN mode now uses the final obs-v2 FYP model.")
+    elif ai_model_failed(session):
+        dqn_controller.locked_rule_based = True
+        dqn_controller.set_mode(ControllerMode.RULE_BASED)
+        await state_store.set_controller_mode(ControllerMode.RULE_BASED.value)
+        logger.error("DDQN model could not be loaded: the rule-based system controls the lights.")
 
     # Connect the SQLite telemetry database (Sprint 2 logging layer)
     database = Database()
