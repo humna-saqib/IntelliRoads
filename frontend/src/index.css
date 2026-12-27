@@ -207,10 +207,10 @@
   }
 }
 
-/* Newsreader for headings and large numbers, Inter for the rest. */
+/* Inter everywhere. Headings and large numbers are bold. */
 h1, h2,
 .text-display-lg, .text-headline-lg, .text-headline-md, .text-headline-sm, .text-figure {
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Inter', sans-serif;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
