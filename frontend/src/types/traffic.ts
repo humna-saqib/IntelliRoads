@@ -13,6 +13,7 @@ export interface VehicleData {
   vehicle_type: VehicleType;
   road_id: string;
   waiting_time: number;
+  sumo_type_id?: string; // SUMO vType, tells ambulance, police and fire apart
   timestamp: number;
 }
 
