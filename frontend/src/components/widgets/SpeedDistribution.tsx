@@ -62,43 +62,43 @@ export default function SpeedDistribution() {
             <AreaChart data={history} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
               <defs>
                 <linearGradient id="speedGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#34D399" stopOpacity={0.45} />
-                  <stop offset="95%" stopColor="#34D399" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="rgb(var(--accent))" stopOpacity={0.45} />
+                  <stop offset="95%" stopColor="rgb(var(--accent))" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line) / 0.6)" vertical={false} />
               <XAxis
                 dataKey="timeLabel"
-                stroke="#A1A1AA"
-                fontSize={12}
+                stroke="rgb(var(--mut))"
+                fontSize={14}
                 tickLine={false}
-                axisLine={{ stroke: '#3F3F46' }}
+                axisLine={{ stroke: 'rgb(var(--line))' }}
               />
               <YAxis
-                stroke="#A1A1AA"
-                fontSize={12}
+                stroke="rgb(var(--mut))"
+                fontSize={14}
                 tickLine={false}
-                axisLine={{ stroke: '#3F3F46' }}
+                axisLine={{ stroke: 'rgb(var(--line))' }}
                 domain={[0, 'auto']}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'rgba(28, 31, 35, 0.92)',
-                  border: '1px solid rgba(244, 244, 245, 0.15)',
+                  backgroundColor: 'rgb(var(--surface) / 0.96)',
+                  border: '1px solid rgb(var(--line))',
                   borderRadius: '12px',
-                  color: '#F4F4F5',
-                  fontSize: '12px',
+                  color: 'rgb(var(--ink))',
+                  fontSize: '14px',
                 }}
                 labelClassName="font-semibold"
               />
               <ReferenceLine
                 y={2}
-                stroke="#EF4444"
+                stroke="rgb(var(--high))"
                 strokeDasharray="3 3"
                 label={{
                   value: 'Congestion Threshold (2 m/s)',
-                  fill: '#F87171',
-                  fontSize: 12,
+                  fill: 'rgb(var(--high-text))',
+                  fontSize: 14,
                   position: 'top',
                 }}
               />
@@ -106,7 +106,7 @@ export default function SpeedDistribution() {
                 type="monotone"
                 dataKey="speed"
                 name="Avg Speed (m/s)"
-                stroke="#34D399"
+                stroke="rgb(var(--accent))"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#speedGlow)"

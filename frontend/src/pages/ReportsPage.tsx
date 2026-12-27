@@ -95,7 +95,7 @@ export default function ReportsPage() {
         return;
       }
       const { model } = await fetchActiveModel();
-      setAiStatus(model.startsWith('legacy') ? 'AI on (old demo model)' : 'AI on (DQN model)');
+      setAiStatus(model.startsWith('legacy') ? 'AI on (old demo model)' : 'AI on (DDQN model)');
     } catch (err) {
       console.error('Failed to fetch AI status:', err);
       setAiStatus('Not available');
@@ -279,17 +279,17 @@ export default function ReportsPage() {
   }));
 
   const tooltipStyle = {
-    backgroundColor: 'rgba(28, 31, 35, 0.92)',
-    border: '1px solid rgba(244, 244, 245, 0.15)',
+    backgroundColor: 'rgb(var(--surface) / 0.96)',
+    border: '1px solid rgb(var(--line))',
     borderRadius: '12px',
-    color: '#F4F4F5',
-    fontSize: '12px',
+    color: 'rgb(var(--ink))',
+    fontSize: '14px',
   };
 
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg p-gutter-lg">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md glass rounded-lg p-gutter-lg">
         <div>
           <h2 className="font-headline text-headline-lg text-on-surface">Reports & Insights</h2>
           <p className="font-body text-label-sm text-on-surface-variant mt-1">Detailed performance analysis and AI baseline metrics</p>
@@ -330,7 +330,7 @@ export default function ReportsPage() {
 
       {/* Aggregate Overview Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
+        <div className="glass p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-sm text-on-surface-variant">Avg Waiting Time</span>
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
@@ -343,7 +343,7 @@ export default function ReportsPage() {
           <p className="font-body text-label-sm text-on-surface-variant mt-1">Mean wait time per vehicle</p>
         </div>
 
-        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
+        <div className="glass p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-sm text-on-surface-variant">Avg Queue Length</span>
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
@@ -356,7 +356,7 @@ export default function ReportsPage() {
           <p className="font-body text-label-sm text-on-surface-variant mt-1">Average vehicles queued per lane</p>
         </div>
 
-        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
+        <div className="glass p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-sm text-on-surface-variant">Avg Occupancy</span>
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
@@ -369,7 +369,7 @@ export default function ReportsPage() {
           <p className="font-body text-label-sm text-on-surface-variant mt-1">Lanes physical space utilized</p>
         </div>
 
-        <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card p-gutter-md rounded-lg">
+        <div className="glass p-gutter-md rounded-lg">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-sm text-on-surface-variant">Total Throughput</span>
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-primary-container/60 border border-primary/30 text-primary">
@@ -398,13 +398,13 @@ export default function ReportsPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
-                  <XAxis dataKey="name" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
-                  <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line) / 0.6)" vertical={false} />
+                  <XAxis dataKey="name" stroke="rgb(var(--mut))" fontSize={14} tickLine={false} axisLine={{ stroke: 'rgb(var(--line))' }} />
+                  <YAxis stroke="rgb(var(--mut))" fontSize={14} tickLine={false} axisLine={{ stroke: 'rgb(var(--line))' }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px', color: '#A1A1AA' }} />
-                  <Line type="monotone" dataKey="Wait Time (s)" stroke="#34D399" strokeWidth={2} activeDot={{ r: 6 }} />
-                  <Line type="monotone" dataKey="Queue Length" stroke="#F59E0B" strokeWidth={2} />
+                  <Legend wrapperStyle={{ fontSize: '14px', paddingTop: '10px', color: 'rgb(var(--mut))' }} />
+                  <Line type="monotone" dataKey="Wait Time (s)" stroke="rgb(var(--accent))" strokeWidth={2} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="Queue Length" stroke="rgb(var(--medium))" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -424,13 +424,13 @@ export default function ReportsPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
-                  <XAxis dataKey="name" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
-                  <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
-                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(244, 244, 245, 0.05)' }} />
-                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px', color: '#A1A1AA' }} />
-                  <Bar dataKey="Throughput" fill="#34D399" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="Occupancy (%)" fill="#6EE7B7" radius={[6, 6, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line) / 0.6)" vertical={false} />
+                  <XAxis dataKey="name" stroke="rgb(var(--mut))" fontSize={14} tickLine={false} axisLine={{ stroke: 'rgb(var(--line))' }} />
+                  <YAxis stroke="rgb(var(--mut))" fontSize={14} tickLine={false} axisLine={{ stroke: 'rgb(var(--line))' }} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgb(var(--line) / 0.3)' }} />
+                  <Legend wrapperStyle={{ fontSize: '14px', paddingTop: '10px', color: 'rgb(var(--mut))' }} />
+                  <Bar dataKey="Throughput" fill="rgb(var(--accent))" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Occupancy (%)" fill="rgb(var(--accent-soft))" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -456,17 +456,17 @@ export default function ReportsPage() {
                 <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="latencyGlow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#34D399" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#34D399" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="rgb(var(--accent))" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="rgb(var(--accent))" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
-                  <XAxis dataKey="name" stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
-                  <YAxis stroke="#A1A1AA" fontSize={12} tickLine={false} axisLine={{ stroke: '#3F3F46' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line) / 0.6)" vertical={false} />
+                  <XAxis dataKey="name" stroke="rgb(var(--mut))" fontSize={14} tickLine={false} axisLine={{ stroke: 'rgb(var(--line))' }} />
+                  <YAxis stroke="rgb(var(--mut))" fontSize={14} tickLine={false} axisLine={{ stroke: 'rgb(var(--line))' }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Legend wrapperStyle={{ fontSize: '12px', color: '#A1A1AA' }} />
-                  <Area type="monotone" dataKey="Controller Latency (ms)" stroke="#34D399" strokeWidth={2} fillOpacity={1} fill="url(#latencyGlow)" />
-                  <Area type="monotone" dataKey="Processing Time (ms)" stroke="#F59E0B" strokeWidth={1.5} fillOpacity={0} />
+                  <Legend wrapperStyle={{ fontSize: '14px', color: 'rgb(var(--mut))' }} />
+                  <Area type="monotone" dataKey="Controller Latency (ms)" stroke="rgb(var(--accent))" strokeWidth={2} fillOpacity={1} fill="url(#latencyGlow)" />
+                  <Area type="monotone" dataKey="Processing Time (ms)" stroke="rgb(var(--medium))" strokeWidth={1.5} fillOpacity={0} />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -554,7 +554,7 @@ export default function ReportsPage() {
       </Card>
 
       {/* Raw Tick History – collapsible panel */}
-      <div className="bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg overflow-hidden">
+      <div className="glass rounded-lg overflow-hidden">
         <button
           id="raw-tick-history-toggle"
           onClick={() => setHistoryOpen(!historyOpen)}

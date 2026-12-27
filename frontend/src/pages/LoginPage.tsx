@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Scene from '../components/map/Scene';
 import { loginApi } from '../services/api';
 import { Shield, Lock, User, AlertCircle } from 'lucide-react';
 
@@ -11,6 +12,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  useEffect(() => {
+    const measure = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,24 +38,23 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
   return (
     <div className="relative min-h-screen text-on-background flex items-center justify-center p-gutter-md overflow-hidden font-body">
-      {/* Full-screen natural satellite terrain background with 20% dim overlay */}
-      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-        <img
-          src="/map-bg.jpg"
-          alt=""
-          className="w-full h-full object-cover object-center brightness-105 contrast-105"
-        />
-        <div className="absolute inset-0 bg-background/20" />
+      {/* Decorative road grid behind the glass panel */}
+      <div className="pointer-events-none fixed inset-0" aria-hidden="true">
+        {size.width > 0 && (
+          <svg width={size.width} height={size.height}>
+            <Scene view={{ ...size, scale: 1.1, cx: size.width / 2, cy: size.height / 2, tilt: 38, tx: 0, ty: 0 }} />
+          </svg>
+        )}
       </div>
 
       <div className="w-full max-w-md relative z-10">
-        <div className="bg-surface-container/60 backdrop-blur-xl border border-on-surface/15 glass-card rounded-xl p-gutter-xl">
+        <div className="glass rounded-2xl p-gutter-xl">
           {/* Header & Logo */}
           <div className="text-center mb-gutter-lg">
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-primary/15 border border-primary/40 text-primary mb-4">
               <Shield className="w-7 h-7" aria-hidden="true" />
             </div>
-            <h1 className="font-headline text-headline-lg text-on-surface">IntelliRoads Portal</h1>
+            <h1 className="font-headline text-headline-lg text-on-surface">IntelliRoads</h1>
             <p className="font-body text-body-md text-on-surface-variant mt-1">Adaptive Traffic Control Management</p>
           </div>
 
@@ -65,7 +72,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-gutter-md">
             <div>
-              <label htmlFor="username" className="block font-label text-label-sm uppercase tracking-wider text-on-surface-variant mb-2">
+              <label htmlFor="username" className="block font-label text-label-sm text-on-surface-variant mb-2">
                 Username
               </label>
               <div className="relative">
@@ -79,13 +86,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter admin username"
-                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-surface-container-low/80 border border-outline-variant rounded-DEFAULT text-on-surface placeholder-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-body-md transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-surface-container border border-outline-variant rounded-DEFAULT text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-body-md transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="block font-label text-label-sm uppercase tracking-wider text-on-surface-variant mb-2">
+              <label htmlFor="password" className="block font-label text-label-sm text-on-surface-variant mb-2">
                 Password
               </label>
               <div className="relative">
@@ -99,7 +106,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter admin password"
-                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-surface-container-low/80 border border-outline-variant rounded-DEFAULT text-on-surface placeholder-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-body-md transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-surface-container border border-outline-variant rounded-DEFAULT text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-body-md transition-colors"
                 />
               </div>
             </div>
@@ -107,7 +114,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full min-h-[44px] py-2.5 px-gutter-md bg-primary hover:bg-accent-soft text-on-primary font-label text-label-lg rounded-DEFAULT transition-colors duration-state-change disabled:opacity-50 disabled:cursor-not-allowed mt-2 cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 px-gutter-md bg-primary text-on-primary font-label text-label-lg rounded-full transition-colors duration-state-change disabled:opacity-50 disabled:cursor-not-allowed mt-2 cursor-pointer"
             >
               {isSubmitting ? 'Authenticating...' : 'Sign In to Dashboard'}
             </button>
@@ -115,7 +122,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
           {/* Footer note */}
           <p className="text-center font-body text-label-sm text-on-surface-variant mt-gutter-lg">
-            IntelliRoads Security Gate — Academic FYP Demo
+            Academic FYP demo
           </p>
         </div>
       </div>

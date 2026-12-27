@@ -83,7 +83,7 @@ export default function AlertHistoryPage() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md bg-surface-container/50 backdrop-blur-xl border border-on-surface/15 glass-card rounded-lg p-gutter-lg">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md glass rounded-lg p-gutter-lg">
         <div>
           <h2 className="font-headline text-headline-lg text-on-surface flex items-center gap-gutter-sm">
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT bg-status-medium/15 border border-status-medium/30 text-status-medium-text">

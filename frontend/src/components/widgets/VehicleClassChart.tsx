@@ -7,10 +7,10 @@ import Card from '../ui/Card';
 import { PieChart as PieIcon } from 'lucide-react';
 
 const VEHICLE_COLORS = {
-  car: '#34D399',
-  motorcycle: '#6EE7B7',
-  bus: '#F59E0B',
-  emergency: '#EF4444',
+  car: 'rgb(var(--accent))',
+  motorcycle: 'rgb(var(--accent-soft))',
+  bus: 'rgb(var(--medium))',
+  emergency: 'rgb(var(--high))',
 };
 
 const VEHICLE_LABELS: Record<string, string> = {
@@ -24,7 +24,7 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
   if (!active || !payload?.length) return null;
   const { name, value, payload: inner } = payload[0];
   return (
-    <div className="bg-surface-container/90 backdrop-blur-xl glass-card rounded-md p-2.5 border border-on-surface/15 text-label-sm">
+    <div className="glass rounded-md p-2.5 border border-on-surface/15 text-label-sm">
       <p className="font-semibold text-on-surface">{VEHICLE_LABELS[name] ?? name}</p>
       <p className="text-on-surface font-mono tabular-nums">{value} vehicles</p>
       <p className="text-on-surface-variant tabular-nums">{inner.pct?.toFixed(1)}%</p>
@@ -35,8 +35,8 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
 function CenterLabel({ total }: { total: number }) {
   return (
     <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
-      <tspan x="50%" dy="-8" fontSize="24" fontWeight="bold" fill="#F4F4F5">{total}</tspan>
-      <tspan x="50%" dy="18" fontSize="12" fill="#A1A1AA">vehicles</tspan>
+      <tspan x="50%" dy="-8" fontSize="24" fontWeight="bold" fill="rgb(var(--ink))">{total}</tspan>
+      <tspan x="50%" dy="18" fontSize="14" fill="rgb(var(--mut))">vehicles</tspan>
     </text>
   );
 }

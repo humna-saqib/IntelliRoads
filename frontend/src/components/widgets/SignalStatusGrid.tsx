@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useTraffic } from '../../context/TrafficContext';
 import type { IntersectionData, SignalPhase } from '../../types/traffic';
 import Badge from '../ui/Badge';
@@ -42,24 +41,18 @@ function SignalLight({ phase }: SignalLightProps) {
   );
 }
 
-function Countdown({ seconds }: { seconds: number }) {
-  const [remaining, setRemaining] = useState(seconds);
-
-  useEffect(() => {
-    setRemaining(seconds);
-    const id = setInterval(() => {
-      setRemaining((r) => Math.max(0, r - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [seconds]);
-
+function PhaseLength({ seconds }: { seconds: number }) {
   return (
-    <div className="text-right shrink-0">
-      <span className="font-headline text-headline-md text-on-surface tabular-nums block">{remaining}</span>
-      <span className="font-body text-label-sm text-on-surface-variant block">seconds</span>
+    <div className="shrink-0 text-right">
+      <span className="block font-headline text-headline-md tabular-nums text-on-surface">{Math.round(seconds)} s</span>
+      <span className="block text-label-sm text-on-surface-variant">phase</span>
     </div>
   );
 }
+
+// Controller log text without its internal tags.
+const plainReason = (reason: string) =>
+  reason.replace(/obs-v2 DQN/g, 'DDQN').replace(/\s*\(Q:[^)]*\)/g, '');
 
 export default function SignalStatusGrid() {
   const { intersections, signals } = useTraffic();
@@ -118,7 +111,7 @@ export default function SignalStatusGrid() {
                         Junction {intersection.id.replace('junction', '')}
                       </span>
                     </div>
-                    {sig && <Countdown seconds={sig.duration_seconds} />}
+                    {sig && <PhaseLength seconds={sig.duration_seconds} />}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -142,9 +135,9 @@ export default function SignalStatusGrid() {
                   {sig?.reason && (
                     <p
                       className="font-body text-label-sm text-on-surface-variant mt-2 pt-1.5 border-t border-outline-variant/60 truncate"
-                      title={sig.reason}
+                      title={plainReason(sig.reason)}
                     >
-                      {sig.reason}
+                      {plainReason(sig.reason)}
                     </p>
                   )}
                 </div>

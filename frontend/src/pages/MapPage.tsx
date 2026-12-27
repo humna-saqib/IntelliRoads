@@ -1,88 +1,76 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import { useTraffic } from '../context/TrafficContext';
-import IntersectionMap from '../components/widgets/IntersectionMap';
+import LiveMap, { MapKey, type MapMode } from '../components/map/LiveMap';
+import MapModeSwitch from '../components/map/MapModeSwitch';
 import Card from '../components/ui/Card';
-import Badge from '../components/ui/Badge';
-import { Info, TrafficCone } from 'lucide-react';
+import { fetchActiveModel, fetchControllerMode, type ControllerMode } from '../services/api';
 
 export default function MapPage() {
-  const { intersections } = useTraffic();
+  const { emergency, intersections } = useTraffic();
+  const [mode, setMode] = useState<MapMode>('3d');
+  const [control, setControl] = useState<ControllerMode | null>(null);
 
-  const getSignalColorClass = (signal: string) => {
-    switch (signal?.toUpperCase()) {
-      case 'GREEN': return 'text-status-low-text font-semibold';
-      case 'YELLOW': return 'text-status-medium-text font-semibold';
-      case 'RED': return 'text-status-high-text font-semibold';
-      default: return 'text-on-surface-variant';
-    }
-  };
+  const [oldModel, setOldModel] = useState(false);
+  const canFollow = Boolean(emergency?.active_vehicles?.length);
+
+  useEffect(() => {
+    if (!canFollow) setMode((m) => (m === 'follow' ? '3d' : m));
+  }, [canFollow]);
+
+  useEffect(() => {
+    fetchActiveModel().then((r) => setOldModel(r.model.startsWith('legacy'))).catch(() => setOldModel(false));
+    fetchControllerMode().then((r) => setControl(r.mode)).catch(() => setControl(null));
+  }, []);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter-md">
-      {/* Intersection Map Widget takes 2/3 width */}
-      <div className="xl:col-span-8">
-        <IntersectionMap />
-      </div>
+    <>
+      <h1 className="sr-only">Traffic map</h1>
+      <section aria-label="Live map" className="relative h-screen min-h-[560px]">
+        <LiveMap mode={mode} insets={{ top: 88, right: 0, bottom: 88, left: 0 }} />
+        <MapModeSwitch
+          mode={mode}
+          onChange={setMode}
+          canFollow={canFollow}
+          className="!absolute bottom-24 left-1/2 -translate-x-1/2 lg:bottom-gutter-md"
+        />
+      </section>
 
-      {/* Side Panel for Intersection Details takes 1/3 width */}
-      <div className="xl:col-span-4 space-y-gutter-md">
-        <Card
-          title="Intersection Directory"
-          subtitle="Monitored junctions status details"
-          icon={<TrafficCone size={18} />}
-        >
-          <div className="space-y-gutter-sm mt-1">
-            {intersections.map((intersection) => (
-              <article
-                key={intersection.id}
-                className="p-gutter-md rounded-md bg-surface-container-high/55 border border-on-surface/10 space-y-2 hover:border-on-surface/20 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-title text-title-md text-on-surface">{intersection.name}</h3>
-                  <Badge
-                    label={intersection.congestion_status}
-                    variant={intersection.congestion_status === 'CONGESTED' ? 'danger' : 'success'}
-                    size="sm"
-                  />
-                </div>
-
-                <div className="border-t border-outline-variant/60 my-2" />
-
-                <div className="grid grid-cols-2 gap-2 text-label-sm text-on-surface-variant">
-                  <div>
-                    Signal state: <span className={getSignalColorClass(intersection.signal)}>{intersection.signal}</span>
-                  </div>
-                  <div>
-                    Vehicles: <span className="font-semibold text-on-surface tabular-nums">{intersection.vehicle_count}</span>
-                  </div>
-                  <div className="col-span-2">
-                    Density: <span className="font-semibold text-on-surface tabular-nums">{intersection.density} veh/km</span>
-                  </div>
-                </div>
-              </article>
+      <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-gutter-md px-gutter-md pb-24 pt-gutter-lg lg:grid-cols-2 lg:px-gutter-lg lg:pb-gutter-xl">
+        <Card title="Junctions">
+          <MapKey className="mb-gutter-md" />
+          <ul>
+            {intersections.map((i) => (
+              <li key={i.id} className="border-t border-outline-variant py-gutter-sm">
+                <p className="font-bold">{i.name}</p>
+                <p className="text-label-sm text-on-surface-variant">
+                  {i.signal.charAt(0) + i.signal.slice(1).toLowerCase()} light, {i.vehicle_count} vehicles,{' '}
+                  {i.density.toFixed(1)} per km, {i.congestion_status === 'CONGESTED' ? 'congested' : 'clear'}
+                </p>
+              </li>
             ))}
-          </div>
+            {intersections.length === 0 && <li>Waiting for junction data.</li>}
+          </ul>
         </Card>
 
-        <Card
-          title="Junction Control Information"
-          icon={<Info size={18} />}
-        >
-          <div className="font-body text-label-sm text-on-surface-variant space-y-2 leading-relaxed">
-            <p>
-              IntelliRoads employs a rule-based adaptive controller that modifies signal timing according to local lane densities.
-            </p>
-            <p className="font-semibold text-on-surface">
-              Control Rules:
-            </p>
-            <ul className="list-disc pl-4 space-y-1">
-              <li>Low Density (&lt;20 veh/km): <span className="text-status-low-text font-semibold">20s green phase</span></li>
-              <li>Medium Density (20-40 veh/km): <span className="text-status-medium-text font-semibold">35s green phase</span></li>
-              <li>High Density (&gt;40 veh/km): <span className="text-status-high-text font-semibold">55s green phase</span></li>
-            </ul>
-          </div>
+        <Card title="How the lights are controlled">
+          {control === 'DQN' && oldModel ? (
+            <p>The old demo AI model controls the lights.</p>
+          ) : control === 'DQN' ? (
+            <p>The trained DDQN model chooses every 5 seconds: keep, switch, extend or shorten the green light.</p>
+          ) : control === 'RULE_BASED' ? (
+            <>
+              <p>Rules set the green time from the number of vehicles per km.</p>
+              <ul className="mt-gutter-sm list-disc pl-gutter-lg">
+                <li>Below 20: 20 s green</li>
+                <li>20 to 40: 35 s green</li>
+                <li>Above 40: 55 s green</li>
+              </ul>
+            </>
+          ) : (
+            <p>Control mode is not known yet.</p>
+          )}
         </Card>
       </div>
-    </div>
+    </>
   );
 }

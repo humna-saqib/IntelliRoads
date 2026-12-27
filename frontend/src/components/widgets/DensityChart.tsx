@@ -21,7 +21,7 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Toolti
     'text-status-low-text';
 
   return (
-    <div className="bg-surface-container/90 backdrop-blur-xl glass-card rounded-md p-3 border border-on-surface/15 text-label-sm min-w-[150px]">
+    <div className="glass rounded-md p-3 border border-on-surface/15 text-label-sm min-w-[150px]">
       <p className="font-semibold text-on-surface mb-1.5">{d.lane_id}</p>
       <div className="space-y-1">
         <div className="flex justify-between gap-4">
@@ -57,36 +57,36 @@ export default function DensityChart() {
           <BarChart data={data} margin={{ top: 8, right: 40, left: -10, bottom: 0 }}>
             <defs>
               <linearGradient id="barGreenGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#34D399" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="#134E3A" stopOpacity={0.8} />
+                <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity={0.8} />
               </linearGradient>
               <linearGradient id="barAmberGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FBBF24" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="#D97706" stopOpacity={0.8} />
+                <stop offset="0%" stopColor="rgb(var(--medium))" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="rgb(var(--medium))" stopOpacity={0.8} />
               </linearGradient>
               <linearGradient id="barRedGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#F87171" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="#DC2626" stopOpacity={0.8} />
+                <stop offset="0%" stopColor="rgb(var(--high))" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="rgb(var(--high))" stopOpacity={0.8} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(244, 244, 245, 0.1)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line) / 0.6)" vertical={false} />
             <XAxis
               dataKey="lane_id"
-              tick={{ fill: '#A1A1AA', fontSize: 12 }}
-              axisLine={{ stroke: '#3F3F46' }}
+              tick={{ fill: 'rgb(var(--mut))', fontSize: 14 }}
+              axisLine={{ stroke: 'rgb(var(--line))' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: '#A1A1AA', fontSize: 12 }}
-              axisLine={{ stroke: '#3F3F46' }}
+              tick={{ fill: 'rgb(var(--mut))', fontSize: 14 }}
+              axisLine={{ stroke: 'rgb(var(--line))' }}
               tickLine={false}
-              label={{ value: 'veh/km', angle: -90, position: 'insideLeft', fill: '#A1A1AA', fontSize: 12 }}
+              label={{ value: 'veh/km', angle: -90, position: 'insideLeft', fill: 'rgb(var(--mut))', fontSize: 14 }}
             />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(244, 244, 245, 0.05)' }} />
-            <ReferenceLine y={20} stroke="#F59E0B" strokeDasharray="4 4" strokeOpacity={0.7}
-              label={{ value: 'MED', position: 'right', fill: '#FBBF24', fontSize: 12 }} />
-            <ReferenceLine y={40} stroke="#EF4444" strokeDasharray="4 4" strokeOpacity={0.7}
-              label={{ value: 'HIGH', position: 'right', fill: '#F87171', fontSize: 12 }} />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgb(var(--line) / 0.3)' }} />
+            <ReferenceLine y={20} stroke="rgb(var(--medium))" strokeDasharray="4 4" strokeOpacity={0.7}
+              label={{ value: 'MED', position: 'right', fill: 'rgb(var(--medium-text))', fontSize: 14 }} />
+            <ReferenceLine y={40} stroke="rgb(var(--high))" strokeDasharray="4 4" strokeOpacity={0.7}
+              label={{ value: 'HIGH', position: 'right', fill: 'rgb(var(--high-text))', fontSize: 14 }} />
             <Bar dataKey="density" radius={[6, 6, 0, 0]} isAnimationActive animationDuration={800}>
               {data.map((entry, idx) => (
                 <Cell

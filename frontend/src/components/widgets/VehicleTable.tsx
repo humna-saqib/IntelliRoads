@@ -1,17 +1,9 @@
 import { useTraffic } from '../../context/TrafficContext';
-import type { VehicleData, VehicleType } from '../../types/traffic';
+import type { VehicleData } from '../../types/traffic';
 import Badge from '../ui/Badge';
 import Card from '../ui/Card';
 import { Table } from 'lucide-react';
 import clsx from 'clsx';
-
-const TYPE_EMOJI: Record<VehicleType, string> = {
-  car:        '🚗',
-  motorcycle: '🏍️',
-  bus:        '🚌',
-  emergency:  '🚨',
-  unknown:    '🚘',
-};
 
 function speedBadge(speed: number) {
   if (speed < 2)  return { label: 'Waiting', variant: 'danger'  as const };
@@ -73,8 +65,7 @@ export default function VehicleTable() {
                       <span className="font-mono text-label-sm text-on-surface-variant">{v.vehicle_id.slice(0, 8)}…</span>
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
-                      <span className="text-base mr-1.5" aria-hidden="true">{TYPE_EMOJI[v.vehicle_type]}</span>
-                      <span className="text-label-sm text-on-surface capitalize">{v.vehicle_type}</span>
+                      <span className="text-label-sm text-on-surface capitalize">{String(v.vehicle_type).toLowerCase()}</span>
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <span className={clsx('font-mono font-semibold text-body-md tabular-nums', speedColor(v.speed))}>
