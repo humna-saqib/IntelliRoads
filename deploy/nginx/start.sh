@@ -7,6 +7,14 @@ CONF=/etc/nginx/conf.d/default.conf
 write_config() {
     {
         echo 'limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;'
+        # Browser caching. Built files carry a hash in their name, so they never change.
+        echo 'map "$status:$uri" $cache_control {'
+        echo '    default "";'
+        echo '    "~^(200|206|304):/assets/" "public, max-age=31536000, immutable";'
+        echo '    "~^(200|304):/index\.html$" "no-cache";'
+        echo '    "~^(200|304):/[^/]+\.(svg|png)$" "public, max-age=3600, stale-while-revalidate=86400";'
+        echo '    "~^[0-9]+:/(api/|health$)" "no-store";'
+        echo '}'
         echo 'server {'
         echo '    listen 80;'
         echo "    server_name $DOMAIN www.$DOMAIN;"
@@ -20,6 +28,7 @@ write_config() {
         if [ -f "$CERT" ]; then
             echo 'server {'
             echo '    listen 443 ssl;'
+            echo '    http2 on;'
             echo "    server_name $DOMAIN www.$DOMAIN;"
             echo "    ssl_certificate $CERT;"
             echo "    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;"
