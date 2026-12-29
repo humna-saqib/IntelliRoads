@@ -189,10 +189,12 @@ def api(monkeypatch):
 
 async def test_options_and_average(async_client, api):
     options = (await async_client.get("/api/compare/options")).json()
-    assert [(x["id"], x["scale"]) for x in options["levels"]] == [("normal", 1.0), ("busy", 1.5), ("heavy", 2.0)]
+    assert [(x["id"], x["scale"]) for x in options["levels"]] == [("normal", 1.0), ("busy", 1.5)]
     assert options["max_vehicles"] == 200 and options["latest_job"] is None
     average = (await async_client.get("/api/compare/average")).json()
-    assert len(average["levels"]) == 3 and average["same_model_as_live"] is True
+    assert [x["traffic"] for x in average["levels"]] == ["normal", "busy"]
+    assert average["same_model_as_live"] is True
+    assert (await async_client.post("/api/compare/jobs", json={"traffic": "heavy"})).status_code == 422
 
 
 async def test_start_poll_and_fetch(async_client, api):
