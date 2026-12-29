@@ -9,7 +9,7 @@ const FIRST_PICTURE_LIMIT_MS = 20_000;
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'live'; url: string }
+  | { kind: 'live'; url: string; under?: string } // under: the picture before, for the cross fade
   | { kind: 'unavailable'; message: string }
   | { kind: 'error' };
 
@@ -20,11 +20,35 @@ function LivePicture() {
 
   useEffect(() => {
     let timer = 0;
-    let url = '';
+    let after = '0'; // the newest picture asked for so far
+    let shown = 0;
     let since = Date.now();
+    let last: Promise<unknown> = Promise.resolve(); // the picture being downloaded
+    const urls: string[] = [];
     const controller = new AbortController();
     setState({ kind: 'loading' });
+    const failed = () => {
+      if (!controller.signal.aborted) setState({ kind: 'error' });
+      controller.abort();
+    };
 
+    const show = async (id: string | null, image: Promise<Blob>) => {
+      const url = URL.createObjectURL(await image);
+      urls.push(url);
+      // Decoded first, so the fade does not start on an empty picture.
+      const picture = new Image();
+      picture.src = url;
+      await picture.decode();
+      if (controller.signal.aborted || Number(id) < shown) return;
+      shown = Number(id);
+      since = Date.now();
+      setState((old) => ({ kind: 'live', url, under: old.kind === 'live' ? old.url : undefined }));
+      // The one under it is still needed for the fade.
+      while (urls.length > 3) URL.revokeObjectURL(urls.shift() as string);
+    };
+
+    // The server answers when it has a new picture, so the next request goes out as soon as an answer
+    // starts. That one can wait there while this picture downloads: two requests at most.
     const next = async () => {
       // A hidden tab asks for nothing.
       if (document.hidden) {
@@ -33,25 +57,28 @@ function LivePicture() {
         return;
       }
       try {
-        const result = await fetchSumoFrame(controller.signal);
+        const asked = Date.now();
+        const result = await fetchSumoFrame(after, controller.signal);
         if (controller.signal.aborted) return;
         if ('unavailable' in result) {
           setState({ kind: 'unavailable', message: result.unavailable });
+          controller.abort();
           return;
         }
         if (result.image) {
-          const old = url;
-          url = URL.createObjectURL(result.image);
-          setState({ kind: 'live', url });
-          if (old) URL.revokeObjectURL(old);
-          since = Date.now();
+          const before = last;
+          last = show(result.id, result.image).catch(failed);
+          after = result.id ?? after;
+          await before;
         } else if (Date.now() - since > FIRST_PICTURE_LIMIT_MS) {
-          setState({ kind: 'error' });
+          failed();
           return;
         }
-        timer = window.setTimeout(next, 1000);
+        // At once after a picture. Otherwise at most once a second.
+        const wait = result.image && result.id ? 0 : Math.max(0, 1000 - (Date.now() - asked));
+        if (!controller.signal.aborted) timer = window.setTimeout(next, wait);
       } catch {
-        if (!controller.signal.aborted) setState({ kind: 'error' });
+        failed();
       }
     };
     next();
@@ -59,7 +86,7 @@ function LivePicture() {
     return () => {
       controller.abort();
       window.clearTimeout(timer);
-      if (url) URL.revokeObjectURL(url);
+      urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [attempt]);
 
@@ -74,11 +101,15 @@ function LivePicture() {
   if (state.kind === 'error') return <StateMessage kind="error" action={retry}>The picture could not be loaded.</StateMessage>;
   return (
     <figure className="flex min-h-0 flex-1 flex-col gap-gutter-sm">
-      <img
-        src={state.url}
-        alt="SUMO simulator picture of the four junctions with their vehicles and signal colours"
-        className="min-h-0 w-full flex-1 object-contain"
-      />
+      <div className="relative min-h-0 w-full flex-1">
+        {state.under && <img key={state.under} src={state.under} alt="" className="absolute inset-0 h-full w-full object-contain" />}
+        <img
+          key={state.url}
+          src={state.url}
+          alt="SUMO simulator picture of the four junctions with their vehicles and signal colours"
+          className={clsx('absolute inset-0 h-full w-full object-contain', state.under && 'fade')}
+        />
+      </div>
       <figcaption role="status" className="flex items-center justify-center gap-gutter-sm text-label-lg">
         <span className="h-3 w-3 rounded-full bg-status-low" />
         Live
