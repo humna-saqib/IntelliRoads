@@ -106,7 +106,10 @@ export async function fetchCongestion(): Promise<CongestionResponse> {
 }
 
 export async function resolveCongestionAlert(eventId: string): Promise<CongestionEvent> {
-  return apiPost<CongestionEvent>('/congestion/resolve', { event_id: eventId });
+  const event = await apiPost<CongestionEvent>('/congestion/resolve', { event_id: eventId });
+  // The alert bell takes this road out of its new count.
+  window.dispatchEvent(new CustomEvent('intelliroads:resolved', { detail: event.intersection_id }));
+  return event;
 }
 
 export async function fetchCongestionHistory(params: CongestionHistoryParams = {}): Promise<CongestionEvent[]> {

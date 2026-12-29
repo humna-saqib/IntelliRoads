@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { TrafficProvider } from './context/TrafficContext';
 import AppNav from './components/layout/AppNav';
+import { SEEN_KEY } from './components/layout/AlertBell';
 import {
   AlertHistoryPage, AnalyticsPage, ComparePage, DashboardPage, MapPage, PageErrorBoundary, ReportsPage, SettingsPage, pageLoading, prefetchPages,
 } from './pages/lazyPages';
@@ -51,6 +52,7 @@ export default function App() {
 
   const handleLogout = () => {
     localStorage.removeItem('intelliroads_token');
+    sessionStorage.removeItem(SEEN_KEY);
     setToken(null);
   };
 
