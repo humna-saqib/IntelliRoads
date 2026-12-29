@@ -1,7 +1,7 @@
 import { getAuthHeaders, handleAuthError } from './api';
 
 export type Side = 'fixed' | 'ddqn';
-export type TrafficLevel = 'normal' | 'busy' | 'heavy';
+export type TrafficLevel = 'normal' | 'busy';
 
 export interface CompareJob {
   id: string;

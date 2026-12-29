@@ -22,11 +22,13 @@ from app.services.compare_service import Busy, LowMemory, compare_service
 router = APIRouter(prefix="/compare", tags=["compare"])
 
 AVERAGE_FILE = Path(__file__).resolve().parents[3] / "data" / "compare_average.json"
+# The levels shown on the page. "heavy" (2x) stays in LEVELS and in the saved average, for tests and study only.
+SHOWN = ("normal", "busy")
 GONE = "This comparison is not available any more. Please start a new one."
 
 
 class StartRequest(BaseModel):
-    traffic: Literal["normal", "busy", "heavy"] = "normal"
+    traffic: Literal["normal", "busy"] = "normal"
     extra_cars: int = Field(0, ge=0, le=LOAD_CAPS["passenger"], description="Cars added when the measured time starts")
 
 
@@ -40,7 +42,7 @@ def options() -> Dict[str, Any]:
     """What can be chosen, and the newest job so a reopened tab can carry on."""
     usual = {row["traffic"]: row["vehicles_at_start"] for row in _average()["levels"]}
     return {
-        "levels": [{"id": k, **v, "usual_vehicles_at_start": usual[k]} for k, v in LEVELS.items()],
+        "levels": [{"id": k, **LEVELS[k], "usual_vehicles_at_start": usual[k]} for k in SHOWN],
         "max_vehicles": LOAD_CAPS["passenger"],
         "seconds": MEASURED_S,
         "warmup_seconds": WARMUP_S,
@@ -51,13 +53,14 @@ def options() -> Dict[str, Any]:
 
 @router.get("/average")
 def average() -> Dict[str, Any]:
-    """The saved average of 10 runs for each traffic level (see compare_average.py)."""
+    """The saved average of 10 runs for each traffic level on the page (see compare_average.py)."""
     data = _average()
     try:
         live = model_registry.active_model(DEFAULT_MODEL_PATH, DEFAULT_MODEL_SHA256)[1]
     except model_registry.RegistryError:
         live = None
-    return {**data, "same_model_as_live": live == data["model"]["sha256"]}
+    levels = [row for row in data["levels"] if row["traffic"] in SHOWN]
+    return {**data, "levels": levels, "same_model_as_live": live == data["model"]["sha256"]}
 
 
 @router.post("/jobs", status_code=202)
