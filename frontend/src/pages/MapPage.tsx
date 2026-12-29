@@ -39,7 +39,7 @@ export default function MapPage() {
         <SumoViewButton className="glass !absolute !bg-surface right-gutter-sm top-24 lg:right-gutter-md lg:top-28" />
       </section>
 
-      <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-gutter-md px-gutter-md pb-24 pt-gutter-lg lg:grid-cols-2 lg:px-gutter-lg lg:pb-gutter-xl">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-gutter-md px-gutter-md pb-24 pt-gutter-lg lg:grid-cols-2 lg:px-gutter-lg">
         <Reveal className="lg:col-span-2">
           <AddCarsPanel />
         </Reveal>

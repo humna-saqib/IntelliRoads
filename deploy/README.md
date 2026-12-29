@@ -60,6 +60,28 @@ First check in AWS that a shutdown only stops the server: EC2, Instances, select
 
 The server then turns off after 60 minutes with no signed in dashboard open, no SSH login and no update running. An open tab counts as use. `./auto-stop.sh off` ends this and `./auto-stop.sh status` shows it. Turn the server on again in AWS with Start instance; the site comes back by itself.
 
+## Traffic assistant
+
+The ready questions work without any key. For questions that people type in their own words, make a free API key at https://console.groq.com/keys and run:
+
+```bash
+./set-chat-key.sh
+```
+
+Paste the key and press Enter. The key is not shown on the screen. It is saved only in `deploy/.env`, and only the app restarts. Run it again to change the key. To turn typed questions off, delete the `GROQ_API_KEY` line in `.env` and run `sudo docker compose up -d --no-deps app`.
+
+- The AI service gets only the text of the question. It gets no user name and no traffic data. It only picks which ready question fits. All numbers come from this site. Do not type private things in a question.
+- Common questions are understood on the server and do not use the AI service.
+- Without a key, or when the free limit is used up, the ready questions still work.
+
+Optional lines in `.env`:
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `CHAT_DAILY_LIMIT` | `100` | Most AI calls in one day (UTC). Counting starts again when the app restarts. See your own limit at https://console.groq.com/settings/limits |
+| `CHAT_MODEL` | `openai/gpt-oss-20b` | Model name |
+| `CHAT_BASE_URL` | `https://api.groq.com/openai/v1` | Another service with the same kind of API. Its key also goes in `GROQ_API_KEY` |
+
 ## If something is wrong
 
 ```bash

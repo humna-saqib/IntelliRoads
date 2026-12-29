@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { TrafficProvider } from './context/TrafficContext';
+import TrafficAssistant from './components/chat/TrafficAssistant';
 import AppNav from './components/layout/AppNav';
 import {
   AlertHistoryPage, AnalyticsPage, DashboardPage, MapPage, PageErrorBoundary, ReportsPage, SettingsPage, pageLoading, prefetchPages,
@@ -9,7 +10,7 @@ import LoginPage from './pages/LoginPage';
 
 function Page({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section key={label} aria-label={label} className="stagger mx-auto max-w-[1320px] px-gutter-md pb-24 pt-24 lg:px-gutter-lg lg:pb-gutter-xl lg:pt-32">
+    <section key={label} aria-label={label} className="stagger mx-auto max-w-[1320px] px-gutter-md pb-24 pt-24 lg:px-gutter-lg lg:pt-32">
       {children}
     </section>
   );
@@ -71,6 +72,7 @@ export default function App() {
           <main id="main-content" className="h-full overflow-y-auto">
             <AppRoutes />
           </main>
+          <TrafficAssistant />
         </div>
       </Router>
     </TrafficProvider>

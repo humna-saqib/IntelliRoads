@@ -26,7 +26,7 @@ const formatSimTime = (seconds: number) => {
 
 const iconButton = 'ghost inline-flex h-12 w-12 shrink-0 items-center justify-center';
 const menuItem = 'ghost flex min-h-[48px] w-full items-center gap-gutter-md px-gutter-md text-label-lg';
-const tab = 'nav-link flex h-14 min-w-[56px] flex-col items-center justify-center rounded text-label-sm';
+const tab = 'nav-link flex h-14 min-w-[44px] flex-col items-center justify-center rounded text-label-sm max-[359px]:text-[12px]';
 
 export default function AppNav({ onLogout }: { onLogout: () => void }) {
   const { kpis, connectionStatus, isLoading, lastUpdate } = useTraffic();
@@ -109,7 +109,7 @@ export default function AppNav({ onLogout }: { onLogout: () => void }) {
         </div>
       )}
 
-      <nav aria-label="Phone" className="glass !fixed inset-x-gutter-sm bottom-gutter-sm z-40 flex h-16 items-center justify-around rounded-lg lg:!hidden">
+      <nav aria-label="Phone" className="glass !fixed bottom-gutter-sm left-gutter-sm right-[72px] max-[359px]:right-[64px] z-40 flex h-16 items-center justify-around rounded-lg lg:!hidden">
         {PAGES.filter((p) => PHONE_TABS.includes(p.to)).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}

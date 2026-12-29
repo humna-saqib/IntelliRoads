@@ -18,6 +18,7 @@ import type {
   PerformanceSnapshot,
   EmergencyResponse,
 } from '../types/traffic';
+import type { ChatOptions, ChatQuestion, ChatResult } from '../types/chat';
 
 const BASE_URL = '/api';
 
@@ -186,6 +187,26 @@ export async function fetchSumoFrame(signal: AbortSignal): Promise<{ image: Blob
     throw new Error(`API error ${response.status} at /sumo-view/frame`);
   }
   return { image: response.status === 200 ? await response.blob() : null };
+}
+
+export async function fetchChatOptions(): Promise<ChatOptions> {
+  return apiFetch<ChatOptions>('/chat/options');
+}
+
+/** Ask the traffic assistant. A refused question throws an Error whose message can be shown to the user. */
+export async function askChat(question: ChatQuestion, signal: AbortSignal): Promise<ChatResult> {
+  const response = await fetch(`${BASE_URL}/chat/ask`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(question),
+    signal,
+  });
+  if (!response.ok) {
+    handleAuthError(response);
+    const detail = [422, 429, 503].includes(response.status) ? (await response.json().catch(() => null))?.detail : null;
+    throw new Error(typeof detail === 'string' ? detail : 'The server cannot answer now. Please try again.');
+  }
+  return response.json() as Promise<ChatResult>;
 }
 
 export type ControllerMode = 'RULE_BASED' | 'DQN';

@@ -9,6 +9,11 @@ services:
       ALLOWED_ORIGINS: https://${DOMAIN},https://www.${DOMAIN}
       # "Open SUMO view" button. SUMO_VIEW=0 in deploy/.env turns it off.
       SUMO_VIEW: ${SUMO_VIEW:-1}
+      # Traffic assistant. Without a key its ready questions still work. Set it with ./set-chat-key.sh.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      CHAT_MODEL: ${CHAT_MODEL:-}
+      CHAT_BASE_URL: ${CHAT_BASE_URL:-}
+      CHAT_DAILY_LIMIT: ${CHAT_DAILY_LIMIT:-}
     volumes:
       - state:/state
     logging: &logs
