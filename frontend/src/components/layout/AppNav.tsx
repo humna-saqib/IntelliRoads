@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  BarChart3, FileText, LayoutDashboard, LogOut, Map, Menu, Moon, RefreshCw, Settings2, ShieldAlert, Sun, X,
+  BarChart3, FileText, LayoutDashboard, LogOut, Map, Menu, Moon, RefreshCw, Scale, Settings2, ShieldAlert, Sun, X,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTraffic } from '../../context/TrafficContext';
 import { useTheme } from '../../hooks/useTheme';
+import AlertBell from './AlertBell';
 
 const PAGES = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
   { to: '/map', label: 'Map', icon: Map },
+  { to: '/compare', label: 'Compare', icon: Scale },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/alerts', label: 'Alerts', icon: ShieldAlert },
   { to: '/reports', label: 'Reports', icon: FileText },
@@ -46,7 +48,7 @@ export default function AppNav({ onLogout }: { onLogout: () => void }) {
       <header className="glass !absolute inset-x-gutter-sm top-gutter-sm z-30 flex h-16 items-center gap-gutter-sm rounded-lg px-gutter-md lg:inset-x-gutter-md lg:top-gutter-md lg:pl-gutter-lg">
         <span className="flex items-center gap-gutter-sm text-[20px] font-semibold leading-7 lg:mr-gutter-md">
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
-          IntelliRoads
+          <span className={clsx('lg:max-xl:sr-only', mock ? 'max-sm:sr-only' : 'max-[379px]:sr-only')}>IntelliRoads</span>
         </span>
         <nav aria-label="Main" className="hidden gap-gutter-xs lg:flex">
           {PAGES.map(({ to, label }) => (
@@ -55,32 +57,33 @@ export default function AppNav({ onLogout }: { onLogout: () => void }) {
               to={to}
               end={to === '/'}
               data-label={label}
-              className="nav-link flex h-12 flex-col justify-center rounded px-gutter-md text-body-md"
+              className="nav-link flex h-12 flex-col justify-center rounded px-gutter-sm text-body-md after:!inset-x-2 xl:px-gutter-md xl:after:!inset-x-4"
             >
               {label}
             </NavLink>
           ))}
         </nav>
-        <div className="flex-1" />
-        {isLoading && <RefreshCw size={20} className="animate-spin text-primary" aria-label="Loading data" />}
-        {mock && (
-          <span className="rounded border border-status-medium/60 px-gutter-sm text-label-sm font-bold text-status-medium-text" title="SUMO is not connected. These numbers are made up sample data.">
-            Sample data
+        <AlertBell onOpen={() => setMenuOpen(false)}>
+          {isLoading && <RefreshCw size={20} className="animate-spin text-primary" aria-label="Loading data" />}
+          {mock && (
+            <span className="rounded border border-status-medium/60 px-gutter-sm text-label-sm font-bold text-status-medium-text" title="SUMO is not connected. These numbers are made up sample data.">
+              Sample data
+            </span>
+          )}
+          {kpis && (
+            <span className="hidden tabular-nums text-on-surface-variant sm:inline lg:hidden xl:inline">
+              Sim {formatSimTime(kpis.simulation_time)}
+            </span>
+          )}
+          <span
+            aria-live="polite"
+            title={age === null ? 'No data yet' : `Updated ${age < 5 ? 'just now' : `${age}s ago`}`}
+            className="mx-gutter-sm flex items-center gap-gutter-sm text-label-lg"
+          >
+            <span className={clsx('h-3 w-3 rounded-full', live ? 'bg-status-low' : connectionStatus === 'connecting' ? 'bg-status-medium' : 'bg-status-high')} />
+            {state}
           </span>
-        )}
-        {kpis && (
-          <span className="hidden tabular-nums text-on-surface-variant sm:inline lg:hidden xl:inline">
-            Sim {formatSimTime(kpis.simulation_time)}
-          </span>
-        )}
-        <span
-          aria-live="polite"
-          title={age === null ? 'No data yet' : `Updated ${age < 5 ? 'just now' : `${age}s ago`}`}
-          className="mx-gutter-sm flex items-center gap-gutter-sm text-label-lg"
-        >
-          <span className={clsx('h-3 w-3 rounded-full', live ? 'bg-status-low' : connectionStatus === 'connecting' ? 'bg-status-medium' : 'bg-status-high')} />
-          {state}
-        </span>
+        </AlertBell>
         <button type="button" onClick={toggle} aria-label={themeLabel} title={themeLabel} className={clsx(iconButton, 'hidden lg:inline-flex')}>
           {night ? <Sun size={20} /> : <Moon size={20} />}
         </button>

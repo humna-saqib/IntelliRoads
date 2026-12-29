@@ -40,6 +40,7 @@ export default {
         'status-high': token('high'),
         'on-status-high': token('on-accent'),
         'status-high-text': token('high-text'),
+        emergency: token('map-label-water'), // blue in both themes
         accent: { 400: token('accent'), 500: token('accent'), 600: token('accent') },
         success: { 400: token('low-text'), 500: token('low'), 600: token('low') },
         warning: { 400: token('medium-text'), 500: token('medium'), 600: token('medium') },

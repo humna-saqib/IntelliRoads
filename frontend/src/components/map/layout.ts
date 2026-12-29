@@ -40,8 +40,8 @@ const RAW_STOP = -1; // where SUMO holds a waiting front, from the junction cent
 const DRAWN_STOP = -(STOP + 1.5);
 const BEFORE = -60;
 const AFTER = 12; // short, so a vehicle that has been let through is soon drawn through
-const CLEAR = 9.5; // a queue's last rear stays this far past the junction behind it
-const SMALLEST = 0.4; // at this size the drawings fit SUMO's own spacing
+export const CLEAR = 9.5; // a queue's last rear stays this far past the junction behind it
+export const SMALLEST = 0.4; // at this size the drawings fit SUMO's own spacing
 
 /** Distance from a junction as drawn. Continuous and increasing, so nothing jumps. */
 export function remap(u: number): number {

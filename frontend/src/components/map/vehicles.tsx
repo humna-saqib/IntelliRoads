@@ -1,14 +1,14 @@
 // Top down vehicle art, drawn once in local metres with the nose toward +x, then reused.
-import { memo, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useState, type ReactNode } from 'react';
 
 const PAINT = ['#c9ced4', '#f1f2f3', '#2b2f36', '#8c939c', '#9e1f26', '#1e4f8f', '#2f5d50', '#b08a4a', '#4a6a8a', '#d9d4c7', '#6d1f33'];
 const BUS_PAINT = ['#2c6e8f', '#b4572e'];
 
 // length, width in metres
-const DIM = {
+export const DIM = {
   car: [4.5, 1.82], moto: [2.2, 0.75], bus: [12, 2.55], ambulance: [6, 2.32], police: [4.5, 1.82], fire: [10, 2.5],
 } as const;
-type Kind = keyof typeof DIM;
+export type Kind = keyof typeof DIM;
 
 // How much larger than life each kind is drawn: [wide screen, phone]. Motorcycles get more
 // so they can be seen at all; buses and fire trucks less so they stay inside their lane.
@@ -204,6 +204,32 @@ export const VehicleDefs = memo(function VehicleDefs({ uid, names = ALL_ART }: {
     </defs>
   );
 });
+
+/** The place of a picture in local metres, with room for the mirrors. */
+export function pictureBox(kind: Kind) {
+  const [width, height] = DIM[kind].map((v) => v + 1);
+  return { x: -width / 2, y: -height / 2, width, height };
+}
+
+/**
+ * The drawings above as pictures, by name. The browser then moves one thing per vehicle and not the
+ * 20 or so shapes it is made of. Made from the VehicleDefs with this uid once they are on the page.
+ */
+export function useVehiclePictures(uid: string, ready: boolean): Record<string, string> {
+  const [pictures, setPictures] = useState<Record<string, string>>({});
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const write = (id: string) => new XMLSerializer().serializeToString(document.getElementById(id) as Element);
+    const inks = ['glass', ...GRADIENTS.map((c) => `p${c.slice(1)}`)].map((name) => write(`${uid}-${name}`)).join('');
+    setPictures(Object.fromEntries(ALL_ART.map((name) => {
+      const { x, y, width, height } = pictureBox(name in DIM ? (name as Kind) : name.startsWith('bus') ? 'bus' : 'car');
+      const size = `viewBox="${x} ${y} ${width} ${height}" width="${width * 80}" height="${height * 80}"`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" ${size}><defs>${inks}</defs>${write(`${uid}-${name}`)}</svg>`;
+      return [name, `data:image/svg+xml,${encodeURIComponent(svg)}`];
+    })));
+  }, [uid, ready]);
+  return pictures;
+}
 
 /** A soft shadow and, at night, headlight beams. Drawn under the vehicle in local metres. */
 export function Under({ kind }: { kind: Kind }) {

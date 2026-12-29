@@ -22,6 +22,7 @@ from app.core.database import Database
 from app.core.state_store import InMemoryStateStore
 from app.services.traci_session import TraCISession
 from app.services.sumo_view import SumoView
+from app.services.compare_service import compare_service
 from app.services.vehicle_data_service import VehicleDataService
 from app.core.threshold_config import threshold_config_service
 from app.services.density_calculator import DensityCalculator
@@ -391,6 +392,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Clean up on shutdown
     logger.info("Shutting down application...")
+    compare_service.close()
     if sim_loop_task:
         sim_loop_task.cancel()
         try:
