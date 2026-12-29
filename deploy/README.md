@@ -40,6 +40,16 @@ cd ~/IntelliRoads/deploy && ./update.sh
 
 It makes a backup first. The database and settings are kept.
 
+## Update by itself
+
+```bash
+./auto-update.sh on
+```
+
+Each time the server starts, it gets the newest code from `main`, makes a backup and updates the site. If the new version does not build or answer, the old one is put back. `./auto-update.sh status` shows the last result, and `./auto-update.sh off` ends this.
+
+Everything merged into `main` then goes live at the next start, so merge only finished work.
+
 ## Turn the server off by itself
 
 First check in AWS that a shutdown only stops the server: EC2, Instances, select it, Actions, Instance settings, Change shutdown behavior, **Stop**. With Terminate, a shutdown deletes the server.
