@@ -35,6 +35,7 @@ from app.services.priority_controller import EmergencyPriorityController
 from app.services.signal_preemption import SignalPreemption
 from app.services.occupancy_calculator import OccupancyCalculator
 from app.services.performance_metrics_service import PerformanceMetricsService
+from app.services.prediction_service import PredictionService
 from app.services.rl_environment import RLEnvironment
 from app.agent.dqn_agent import DQNAgent
 from app.environment.sumo_environment import SUMOEnvironment
@@ -71,6 +72,7 @@ async def simulate_loop(
     performance_metrics_service: PerformanceMetricsService,
     rl_environment: RLEnvironment,
     dqn_controller: DQNController,
+    prediction: PredictionService,
     store: InMemoryStateStore,
     manager: WebSocketManager,
 ) -> None:
@@ -89,6 +91,14 @@ async def simulate_loop(
 
             # 2. Collect raw vehicle telemetry
             vehicles = data_service.collect_all()
+
+            # 2.1. Readings for the 2 minute estimate. It only reads, and the
+            #      calculation itself runs in another thread.
+            if session.mock_mode:
+                prediction.not_live()
+            else:
+                import traci  # type: ignore
+                prediction.tick(traci, sim_time)
 
             # 2.5. Detect active emergency vehicles (ambulance/police/firetruck)
             approaching = None
@@ -366,6 +376,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.db_logger = db_logger
     app.state.dqn_controller = dqn_controller
     app.state.congestion_detector = congestion_detector
+    app.state.prediction = PredictionService()
 
     # Start simulation loop in the background
     sim_loop_task = asyncio.create_task(
@@ -383,6 +394,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             performance_metrics_service=performance_metrics_service,
             rl_environment=rl_environment,
             dqn_controller=dqn_controller,
+            prediction=app.state.prediction,
             store=state_store,
             manager=ws_manager,
         )

@@ -21,6 +21,7 @@ from app.api.routes.scenario import router as scenario_router
 from app.api.routes.sumo_view import router as sumo_view_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.compare import router as compare_router
+from app.api.routes.prediction import router as prediction_router
 from app.core.security import get_current_user
 
 api_router = APIRouter(prefix="/api")
@@ -46,3 +47,4 @@ api_router.include_router(settings_router, dependencies=protected_deps)
 api_router.include_router(sumo_view_router, dependencies=protected_deps)
 api_router.include_router(chat_router, dependencies=protected_deps)
 api_router.include_router(compare_router, dependencies=protected_deps)
+api_router.include_router(prediction_router, dependencies=protected_deps)

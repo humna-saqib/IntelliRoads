@@ -19,6 +19,7 @@ import type {
   EmergencyResponse,
 } from '../types/traffic';
 import type { ChatOptions, ChatQuestion, ChatResult } from '../types/chat';
+import type { Prediction } from '../types/prediction';
 
 const BASE_URL = '/api';
 
@@ -172,6 +173,10 @@ export async function fetchPerformance(minutes: number = 10): Promise<Performanc
 
 export async function fetchJunctionLoad(minutes: number): Promise<JunctionLoad[]> {
   return apiFetch<JunctionLoad[]>(`/performance/junctions?minutes=${minutes}`);
+}
+
+export async function fetchPrediction(): Promise<Prediction> {
+  return apiFetch<Prediction>('/prediction');
 }
 
 export async function fetchEmergency(): Promise<EmergencyResponse> {

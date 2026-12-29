@@ -23,10 +23,10 @@ JUNCTION_NAMES: Dict[str, str] = {
 
 DataIntent = Literal[
     "traffic_now", "busiest_junction", "last_alerts", "average_wait", "emergency_now",
-    "controller", "summary", "junction_status", "vehicle_count",
+    "controller", "summary", "junction_status", "vehicle_count", "prediction",
 ]
 # Questions that get a fixed reply and no data.
-OtherIntent = Literal["prediction", "change_request", "off_topic", "help"]
+OtherIntent = Literal["change_request", "off_topic", "help"]
 
 MAX_REQUESTS = 4          # one question can ask about all four junctions
 MAX_QUESTION_LENGTH = 300
@@ -137,6 +137,15 @@ _FUTURE = re.compile(
     r"(next|coming) (\w+ )?(minutes?|mins?|hours?|days?|weeks?|morning|evening)|(in|after) (\d+|an?|one|two|three) "
     r"(minutes?|mins?|hours?))\b"
 )
+# Known words in a question about the future, next to _VOCABULARY.
+_FUTURE_WORDS = set(
+    "will be get become happen going gonna predict predicted prediction predictions forecast forecasts future tomorrow "
+    "tonight today later soon next coming after expect expected minute minutes min mins hour hours day days week weeks "
+    "morning afternoon evening half few couple more less better worse bad heavy heavier quiet still again "
+    "think".split()
+)
+# The estimate is about density only. It says nothing about who controls the lights or where an ambulance will be.
+_NOT_ESTIMATED = _TOPICS["controller"] | _TOPICS["emergency_now"] | {"light", "lights", "signal", "signals"}
 # "will you show me" is a polite request, not a question about the future.
 _POLITE = re.compile(r"\bwill you (?=(please )?(show|tell|give|check|list|get)\b)")
 _ORDER = re.compile(
@@ -225,6 +234,15 @@ def _topic(words: set, typed: bool, has_period: bool) -> Optional[List[str]]:
     return [t for t in topics if t != "traffic_now"] or topics
 
 
+def _match_future(text: str) -> Optional[List[UnderstoodItem]]:
+    """The estimate is always for 2 minutes from now, for one junction or for all four."""
+    rest, places = _take_junctions(_LETTER_A.sub("junction a", text))
+    words = {w if w in _FUTURE_WORDS else _fix_typo(w) for w in rest.split() if not w.isdecimal()}
+    if words & _NOT_ESTIMATED or not words <= _VOCABULARY | _FUTURE_WORDS:
+        return None
+    return [UnderstoodItem(intent="prediction", junction_id=places[0] if len(places) == 1 else None)]
+
+
 def match_locally(question: str) -> Optional[List[UnderstoodItem]]:
     """Understand a common question without the AI service, or return None."""
     if re.search(r"\bd\.c\b", question.lower()):
@@ -236,7 +254,7 @@ def match_locally(question: str) -> Optional[List[UnderstoodItem]]:
         return [UnderstoodItem(intent="change_request")]
     text = _POLITE.sub("", text)
     if _FUTURE.search(text) and _ABOUT_TRAFFIC.search(text):
-        return [UnderstoodItem(intent="prediction")]
+        return _match_future(text)
 
     text = " ".join(_fix_typo(w) for w in text.split())
     # In these phrases the first word is not a question of its own.

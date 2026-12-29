@@ -44,6 +44,7 @@ backend/data/threshold_config.json
 # DQN model checkpoints (Sprint 2 RL training)
 backend/data/models/*.pt
 !backend/data/models/dqn_agent.pt 
+!backend/data/models/prediction_2min.pt
 pip-delete-this-directory.txt
 
 # Rotated/compressed runtime logs (loguru rotation, backend/app/utils/logger.py)

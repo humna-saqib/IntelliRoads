@@ -80,6 +80,9 @@ def understood(question: str):
     ("control the lights", ("change_request", None, None, None, None)),
     ("Will there be a jam tomorrow?", ("prediction", None, None, None, None)),
     ("traffic in the next 30 minutes", ("prediction", None, None, None, None)),
+    ("how busy will northeast plaza be in 10 minutes", ("prediction", "junctionB", None, None, None)),
+    ("predict the traffic at C", ("prediction", "junctionC", None, None, None)),
+    ("will it be more congested at the square later today", ("prediction", "junctionA", None, None, None)),
     ("Please turn the northwest light green", ("change_request", None, None, None, None)),
     ("switch to rules", ("change_request", None, None, None, None)),
     ("show alerts and then add 10 cars", ("change_request", None, None, None, None)),
@@ -104,6 +107,9 @@ def test_more_than_one_part(question, expected):
 
 
 @pytest.mark.parametrize("question", [
+    "predict traffic in London", "what will traffic be tomorrow in Paris", "will the plaza hotel be busy tonight",
+    "who will control the lights", "Will the lights change later", "will the ambulance arrive in 2 minutes",
+    "will the AI control junction B tomorrow", "traffic signals in the next hour",
     "traffic in London", "who won the match", "will you marry me", "how was traffic yesterday",
     "how many minutes do cars wait", "what is 5 times 5", "how was traffic", "is my mother waiting", UNKNOWN,
     "show flight delays now", "flights status", "police station", "traffic at times square", "traffic in D.C.",

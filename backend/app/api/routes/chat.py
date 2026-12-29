@@ -30,7 +30,6 @@ QUESTIONS_PER_MINUTE = 30  # for each user, buttons included
 _asked: Dict[str, Deque[float]] = {}
 
 REPLIES = {
-    "prediction": "Prediction is not available yet. I can tell you about traffic now and in the last 2 hours.",
     "change_request": "I can only read traffic data. I cannot change lights, settings, alerts or vehicles.",
     "off_topic": "I can only answer questions about the traffic on this site. Please try one of these questions.",
     "help": "I can answer questions about live traffic. Please pick a question or type your own.",
@@ -108,7 +107,8 @@ async def ask(
 
     answers: List[Dict[str, Any]] = []
     status = "answered"
-    builder = ChatAnswers(request.app.state.store, getattr(request.app.state, "db_logger", None))
+    builder = ChatAnswers(request.app.state.store, getattr(request.app.state, "db_logger", None),
+                          getattr(request.app.state, "prediction", None))
     for item in items:
         if item.intent in REPLIES:
             status = item.intent
