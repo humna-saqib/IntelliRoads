@@ -1,0 +1,243 @@
+{
+ "made_on": "2026-12-29",
+ "seconds": 600,
+ "warmup_seconds": 300,
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "model": {
+  "file": "fyp_obs_v2_ep240.pt",
+  "sha256": "e7bc8722fe62b1cec0b9d4cf06038347050092c8a6ed6193f398f41683a97055",
+  "selected_episode": 240
+ },
+ "levels": [
+  {
+   "traffic": "normal",
+   "label": "Normal",
+   "scale": 1.0,
+   "runs": 10,
+   "wait_fixed": 19.02,
+   "wait_ddqn": 11.18,
+   "winner": "ddqn",
+   "percent": 41.2,
+   "seconds_saved": 7.84,
+   "seconds_saved_spread": 1.47,
+   "seconds_saved_min": 5.81,
+   "seconds_saved_max": 10.73,
+   "wins_ddqn": 10,
+   "wins_fixed": 0,
+   "ties": 0,
+   "not_finished_fixed": 94.2,
+   "not_finished_ddqn": 87.4,
+   "vehicles": 478,
+   "vehicles_at_start": 99,
+   "each_run": [
+    {
+     "seed": 1,
+     "wait_fixed": 18.79,
+     "wait_ddqn": 10.41
+    },
+    {
+     "seed": 2,
+     "wait_fixed": 17.62,
+     "wait_ddqn": 10.42
+    },
+    {
+     "seed": 3,
+     "wait_fixed": 18.36,
+     "wait_ddqn": 12.55
+    },
+    {
+     "seed": 4,
+     "wait_fixed": 19.54,
+     "wait_ddqn": 11.3
+    },
+    {
+     "seed": 5,
+     "wait_fixed": 23.2,
+     "wait_ddqn": 12.47
+    },
+    {
+     "seed": 6,
+     "wait_fixed": 17.32,
+     "wait_ddqn": 10.71
+    },
+    {
+     "seed": 7,
+     "wait_fixed": 18.53,
+     "wait_ddqn": 11.03
+    },
+    {
+     "seed": 8,
+     "wait_fixed": 18.85,
+     "wait_ddqn": 12.21
+    },
+    {
+     "seed": 9,
+     "wait_fixed": 18.43,
+     "wait_ddqn": 10.68
+    },
+    {
+     "seed": 10,
+     "wait_fixed": 19.6,
+     "wait_ddqn": 10.03
+    }
+   ]
+  },
+  {
+   "traffic": "busy",
+   "label": "Busy",
+   "scale": 1.5,
+   "runs": 10,
+   "wait_fixed": 24.16,
+   "wait_ddqn": 16.18,
+   "winner": "ddqn",
+   "percent": 33.0,
+   "seconds_saved": 7.98,
+   "seconds_saved_spread": 1.62,
+   "seconds_saved_min": 4.65,
+   "seconds_saved_max": 10.32,
+   "wins_ddqn": 10,
+   "wins_fixed": 0,
+   "ties": 0,
+   "not_finished_fixed": 159.7,
+   "not_finished_ddqn": 147.5,
+   "vehicles": 732,
+   "vehicles_at_start": 152,
+   "each_run": [
+    {
+     "seed": 1,
+     "wait_fixed": 21.77,
+     "wait_ddqn": 13.28
+    },
+    {
+     "seed": 2,
+     "wait_fixed": 24.83,
+     "wait_ddqn": 15.55
+    },
+    {
+     "seed": 3,
+     "wait_fixed": 24.44,
+     "wait_ddqn": 16.34
+    },
+    {
+     "seed": 4,
+     "wait_fixed": 25.3,
+     "wait_ddqn": 16.49
+    },
+    {
+     "seed": 5,
+     "wait_fixed": 24.94,
+     "wait_ddqn": 16.53
+    },
+    {
+     "seed": 6,
+     "wait_fixed": 21.97,
+     "wait_ddqn": 17.32
+    },
+    {
+     "seed": 7,
+     "wait_fixed": 26.42,
+     "wait_ddqn": 16.1
+    },
+    {
+     "seed": 8,
+     "wait_fixed": 23.86,
+     "wait_ddqn": 17.92
+    },
+    {
+     "seed": 9,
+     "wait_fixed": 24.64,
+     "wait_ddqn": 17.05
+    },
+    {
+     "seed": 10,
+     "wait_fixed": 23.44,
+     "wait_ddqn": 15.25
+    }
+   ]
+  },
+  {
+   "traffic": "heavy",
+   "label": "Heavy",
+   "scale": 2.0,
+   "runs": 10,
+   "wait_fixed": 40.8,
+   "wait_ddqn": 38.81,
+   "winner": "ddqn",
+   "percent": 4.9,
+   "seconds_saved": 1.99,
+   "seconds_saved_spread": 4.45,
+   "seconds_saved_min": -8.62,
+   "seconds_saved_max": 7.65,
+   "wins_ddqn": 8,
+   "wins_fixed": 2,
+   "ties": 0,
+   "not_finished_fixed": 262.3,
+   "not_finished_ddqn": 257.4,
+   "vehicles": 989,
+   "vehicles_at_start": 218,
+   "each_run": [
+    {
+     "seed": 1,
+     "wait_fixed": 30.15,
+     "wait_ddqn": 25.89
+    },
+    {
+     "seed": 2,
+     "wait_fixed": 46.2,
+     "wait_ddqn": 54.82
+    },
+    {
+     "seed": 3,
+     "wait_fixed": 45.06,
+     "wait_ddqn": 37.41
+    },
+    {
+     "seed": 4,
+     "wait_fixed": 47.28,
+     "wait_ddqn": 48.85
+    },
+    {
+     "seed": 5,
+     "wait_fixed": 44.78,
+     "wait_ddqn": 42.95
+    },
+    {
+     "seed": 6,
+     "wait_fixed": 37.11,
+     "wait_ddqn": 32.15
+    },
+    {
+     "seed": 7,
+     "wait_fixed": 43.88,
+     "wait_ddqn": 39.38
+    },
+    {
+     "seed": 8,
+     "wait_fixed": 49.48,
+     "wait_ddqn": 47.2
+    },
+    {
+     "seed": 9,
+     "wait_fixed": 33.32,
+     "wait_ddqn": 31.36
+    },
+    {
+     "seed": 10,
+     "wait_fixed": 30.78,
+     "wait_ddqn": 28.09
+    }
+   ]
+  }
+ ]
+}

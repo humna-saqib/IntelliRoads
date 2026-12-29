@@ -5,7 +5,7 @@ const PAINT = ['#c9ced4', '#f1f2f3', '#2b2f36', '#8c939c', '#9e1f26', '#1e4f8f',
 const BUS_PAINT = ['#2c6e8f', '#b4572e'];
 
 // length, width in metres
-const DIM = {
+export const DIM = {
   car: [4.5, 1.82], moto: [2.2, 0.75], bus: [12, 2.55], ambulance: [6, 2.32], police: [4.5, 1.82], fire: [10, 2.5],
 } as const;
 type Kind = keyof typeof DIM;

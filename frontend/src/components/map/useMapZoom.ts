@@ -8,7 +8,7 @@ const ARROW = 60; // screen px per arrow key press
 const MOUSE_SLOP = 5;
 const TOUCH_SLOP = 12;
 
-interface Zoom { k: number; x: number; y: number } // size, and how far the picture is moved in px
+export interface Zoom { k: number; x: number; y: number } // size, and how far the picture is moved in px
 
 export interface ZoomArea {
   cx: number; // centre of the part of the map nothing covers
@@ -38,9 +38,15 @@ function limit({ k, x, y }: Zoom, { width, height, following }: ZoomArea): Zoom 
 /**
  * Zoom and drag for the map: buttons, ctrl or cmd with the wheel (a trackpad pinch), two finger
  * pinch, drag, double click and keys. A plain wheel or a one finger swipe still scrolls the page.
+ * Maps that are given the same `shared` state move together.
  */
-export function useMapZoom(box: React.RefObject<HTMLDivElement>, area: ZoomArea) {
-  const [zoom, setZoom] = useState<Zoom>({ k: 1, x: 0, y: 0 });
+export function useMapZoom(
+  box: React.RefObject<HTMLDivElement>,
+  area: ZoomArea,
+  shared?: [Zoom, React.Dispatch<React.SetStateAction<Zoom>>],
+) {
+  const own = useState<Zoom>({ k: 1, x: 0, y: 0 });
+  const [zoom, setZoom] = shared ?? own;
   const [hint, setHint] = useState(false);
   const [dragging, setDragging] = useState(false);
   const areaRef = useRef(area);
