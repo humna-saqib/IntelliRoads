@@ -175,7 +175,7 @@ export default function AlertBell({ onOpen, children }: { onOpen: () => void; ch
     <>
       <div className="flex flex-1 items-center justify-end gap-gutter-sm self-stretch lg:relative">
         {/* Faded, not removed, so half covered words never show and screen readers do not read them again. */}
-        <div className={clsx('flex items-center gap-gutter-sm', state.message && !open && 'max-[1519px]:opacity-0')}>{children}</div>
+        <div className={clsx('flex items-center gap-gutter-sm', state.message && !open && 'max-[1639px]:opacity-0')}>{children}</div>
         {/* Always on the page, so screen readers notice new text. It stays inside the top bar, so it covers no button. */}
         <div role="status" className="absolute left-gutter-sm right-[68px] top-1/2 ml-auto -translate-y-1/2 lg:left-0 lg:right-0 sm:max-w-[360px] lg:ml-0 lg:max-w-[300px]">
           {state.message && (

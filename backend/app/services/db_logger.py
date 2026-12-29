@@ -255,6 +255,33 @@ class DBLogger:
             for junction_id, ticks, wait_sum, vehicles, queued, density in await cursor.fetchall()
         ]
 
+    async def get_recent_totals(self, since: float, junction_id: Optional[str] = None) -> Dict[str, float]:
+        """Totals since a Unix time. With *junction_id* only its own alerts are counted."""
+        query = (
+            "SELECT COUNT(*), COUNT(DISTINCT CAST(timestamp / 60 AS INTEGER)), AVG(avg_waiting_time), "
+            "SUM(throughput_tick) FROM performance_metrics WHERE timestamp >= ?"
+        )
+        ticks, minutes_with_data, wait, finished = await (
+            await self._db.connection.execute(query, (since,))
+        ).fetchone()
+        alerts = await self.count_alerts(since, junction_id)
+        (emergency,) = await (await self._db.connection.execute(
+            "SELECT COUNT(*) FROM emergency_events WHERE event_type = 'DETECTED' AND timestamp >= ?", (since,)
+        )).fetchone()
+        return {
+            "ticks": ticks, "minutes_with_data": minutes_with_data, "wait": wait or 0.0,
+            "finished": finished or 0, "alerts": alerts, "emergency": emergency,
+        }
+
+    async def count_alerts(self, since: float, junction_id: Optional[str] = None) -> int:
+        """How many congestion alerts started since a Unix time."""
+        lanes = JUNCTION_LANES.get(junction_id or "", [])
+        only = f" AND intersection_id IN ({','.join('?' * len(lanes))})" if lanes else ""
+        (alerts,) = await (await self._db.connection.execute(
+            f"SELECT COUNT(*) FROM congestion_events WHERE timestamp >= ?{only}", (since, *lanes)
+        )).fetchone()
+        return alerts
+
     async def get_simulation_summary(self) -> Optional[PerformanceSummary]:
         """Aggregate performance metrics across the entire simulation run so far."""
         cursor = await self._db.connection.execute(self._SUMMARY_SELECT)

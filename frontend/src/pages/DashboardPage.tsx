@@ -91,7 +91,7 @@ export default function DashboardPage() {
           <SumoViewButton className="glass !absolute bottom-gutter-md left-[calc(50%+128px)] z-10 !bg-surface max-xl:!hidden" />
         </div>
 
-        <div className="relative z-10 flex flex-col gap-gutter-md p-gutter-sm xl:contents">
+        <div className="relative z-10 flex flex-col gap-gutter-md p-gutter-sm lg:pr-[88px] xl:contents">
           <div className="contents xl:pointer-events-none xl:absolute xl:bottom-gutter-md xl:left-gutter-md xl:top-24 xl:flex xl:w-[304px] xl:flex-col xl:justify-between xl:gap-gutter-sm">
           <div className="enter glass rounded-xl p-gutter-lg [text-wrap:balance] xl:pointer-events-auto xl:min-h-0 xl:overflow-y-auto xl:[@media(max-height:760px)]:p-gutter-md">
             <h1 className="text-headline-lg xl:[@media(max-height:760px)]:text-headline-md">{headline}</h1>
@@ -143,7 +143,7 @@ export default function DashboardPage() {
           </div>
 
           <div
-            className={`enter enter-3 glass self-stretch rounded-xl p-gutter-sm transition-[width,border-color,box-shadow] duration-200 xl:!absolute xl:right-gutter-md xl:top-24 xl:flex xl:max-h-[calc(100%-112px)] xl:flex-col xl:self-auto ${lightsOpen ? 'xl:w-[312px]' : 'xl:w-56'}`}
+            className={`enter enter-3 glass self-stretch rounded-xl p-gutter-sm transition-[width,border-color,box-shadow] duration-200 xl:!absolute xl:right-gutter-md xl:top-24 xl:flex xl:max-h-[calc(100%-184px)] xl:flex-col xl:self-auto ${lightsOpen ? 'xl:w-[312px]' : 'xl:w-56'}`}
           >
             <button
               type="button"
@@ -195,7 +195,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <div className="mx-auto flex max-w-[1320px] flex-col gap-gutter-lg px-gutter-md pb-24 pt-gutter-lg lg:px-gutter-lg lg:pb-gutter-xl">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-gutter-lg px-gutter-md pb-24 pt-gutter-lg lg:px-gutter-lg">
         <Reveal><AddCarsPanel /></Reveal>
         <Reveal className="grid grid-cols-1 items-start gap-gutter-md xl:grid-cols-12">
           <div className="xl:col-span-8"><SignalStatusGrid /></div>
