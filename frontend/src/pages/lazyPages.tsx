@@ -17,12 +17,13 @@ function lazyPage(load: () => Promise<{ default: ComponentType }>) {
 
 export const DashboardPage = lazyPage(() => import('./DashboardPage'));
 export const MapPage = lazyPage(() => import('./MapPage'));
+export const ComparePage = lazyPage(() => import('./ComparePage'));
 export const AnalyticsPage = lazyPage(() => import('./AnalyticsPage'));
 export const AlertHistoryPage = lazyPage(() => import('./AlertHistoryPage'));
 export const ReportsPage = lazyPage(() => import('./ReportsPage'));
 export const SettingsPage = lazyPage(() => import('./SettingsPage'));
 
-const PAGES = [DashboardPage, MapPage, AnalyticsPage, AlertHistoryPage, ReportsPage, SettingsPage];
+const PAGES = [DashboardPage, MapPage, ComparePage, AnalyticsPage, AlertHistoryPage, ReportsPage, SettingsPage];
 
 export function prefetchPages() {
   const run = () => PAGES.forEach((p) => p.preload().catch(() => {}));
