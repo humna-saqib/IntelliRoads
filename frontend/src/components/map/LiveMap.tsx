@@ -169,7 +169,7 @@ function PlaceNames({ p, scale, free, covered }: { p: Project; scale: number; fr
 }
 
 /** North arrow and scale bar, shown on the flat map. */
-function MapFurniture({ scale, insets }: { scale: number; insets: Insets }) {
+function MapFurniture({ scale, insets, arrowTop }: { scale: number; insets: Insets; arrowTop: number }) {
   const metres = [200, 100, 50, 20, 10, 5, 2].find((m) => m * scale <= 70) ?? 2;
   return (
     <>
@@ -177,7 +177,7 @@ function MapFurniture({ scale, insets }: { scale: number; insets: Insets }) {
         role="img"
         aria-label="North is up"
         className="pointer-events-none !absolute flex h-11 w-11 flex-col items-center justify-center rounded-full bg-surface shadow-md"
-        style={{ right: insets.right + 8, top: insets.top + 8 }}
+        style={{ right: insets.right + 8, top: arrowTop }}
       >
         <svg width="12" height="17" viewBox="0 0 12 17" aria-hidden="true">
           <path d="M6 0l6 17-6-4-6 4z" fill="#d0392b" />
@@ -222,10 +222,12 @@ export function MapKey({ className }: { className?: string }) {
 interface LiveMapProps {
   mode: MapMode;
   insets?: Insets;
+  /** A small panel over the top right corner. The map runs under it, labels do not. */
+  corner?: { width: number; height: number };
   className?: string;
 }
 
-export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMapProps) {
+export default function LiveMap({ mode, insets = NO_INSETS, corner, className }: LiveMapProps) {
   const { intersections, vehicles, signals, emergency } = useTraffic();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -360,6 +362,9 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
   };
   const zoomBox = boxAt(zoomAt.left, zoomAt.top, ZOOM_CONTROLS.width, ZOOM_CONTROLS.height, 0, 0);
 
+  const cornerBox: Box = { left: size.width - (corner?.width ?? 0), top: 0, right: size.width, bottom: corner?.height ?? 0 };
+  const arrowTop = Math.max(free.top, cornerBox.bottom) + 8;
+
   // One line pills at the outer side of each junction, or the nearest side with room.
   const placePills = (words: boolean) => {
     const pills: { j: (typeof intersections)[number]; name: string; note: string; at: Box }[] = [];
@@ -379,7 +384,7 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
       };
       const triesFor = (text: string) =>
         [[outX, outY], [outX, -outY], [-outX, outY], [-outX, -outY]].map(([sx, sy]) => spot(sx, sy, widthOf(text)));
-      const fits = (b: Box) => inside(b, free) && !touches(b, zoomBox) && !pills.some((pill) => touches(b, pill.at));
+      const fits = (b: Box) => inside(b, free) && !touches(b, zoomBox) && !touches(b, cornerBox) && !pills.some((pill) => touches(b, pill.at));
       // Following, pills stay with their junctions and may leave the screen.
       const at = follow ? undefined : triesFor(note).find(fits);
       if (!at) misfits += 1;
@@ -404,12 +409,12 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
         : Math.max(free.left + width / 2 + 4, Math.min(free.right - width / 2 - 4, halo[0]));
     const spot = (up: boolean) => boxAt(x, halo[1] + (up ? -13 : 13) * view.scale, width, 24, 0.5, up ? 1 : 0);
     const outer = spot(activePos.y > 0);
-    const at = pills.some((pill) => touches(outer, pill.at)) ? spot(activePos.y <= 0) : outer;
+    const at = touches(outer, cornerBox) || pills.some((pill) => touches(outer, pill.at)) ? spot(activePos.y <= 0) : outer;
     return { text, at };
   })();
-  const covered = [zoomBox, ...pills.map((pill) => pill.at), ...(tag ? [tag.at] : [])];
+  const covered = [zoomBox, cornerBox, ...pills.map((pill) => pill.at), ...(tag ? [tag.at] : [])];
   if (mode === '2d') {
-    covered.push(boxAt(free.right - 8, free.top + 8, 44, 44, 1, 0)); // north arrow
+    covered.push(boxAt(free.right - 8, arrowTop, 44, 44, 1, 0)); // north arrow
     covered.push(boxAt(free.left + 8, free.bottom - 8, 86, 36, 0, 1)); // scale bar
   }
   // The header and switch leave a little of their insets unused.
@@ -524,7 +529,7 @@ export default function LiveMap({ mode, insets = NO_INSETS, className }: LiveMap
             </span>
           )}
 
-          {mode === '2d' && <MapFurniture scale={view.scale} insets={insets} />}
+          {mode === '2d' && <MapFurniture scale={view.scale} insets={insets} arrowTop={arrowTop} />}
 
           <ZoomControls
             style={zoomAt}
