@@ -30,7 +30,7 @@ export interface ChatAnswer {
 }
 
 export interface ChatResult {
-  status: 'answered' | 'need_junction' | 'prediction' | 'change_request' | 'off_topic' | 'help' | 'unavailable';
+  status: 'answered' | 'need_junction' | 'change_request' | 'off_topic' | 'help' | 'unavailable';
   source: 'button' | 'words' | 'ai' | null;
   reply: string;
   answers: ChatAnswer[];

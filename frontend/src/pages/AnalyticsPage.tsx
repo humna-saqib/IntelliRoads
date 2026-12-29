@@ -9,6 +9,7 @@ import DensityChart from '../components/widgets/DensityChart';
 import OccupancyChart from '../components/widgets/OccupancyChart';
 import VehicleClassChart from '../components/widgets/VehicleClassChart';
 import VehicleTable from '../components/widgets/VehicleTable';
+import TrafficEstimate from '../components/widgets/TrafficEstimate';
 
 export default function AnalyticsPage() {
   const { kpis } = useTraffic();
@@ -34,6 +35,8 @@ export default function AnalyticsPage() {
           { label: 'Congestion', value: kpis ? `${Math.round(kpis.congestion_percentage)}%` : '...' },
         ]}
       />
+
+      <TrafficEstimate />
 
       <SpeedDistribution />
 

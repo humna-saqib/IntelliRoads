@@ -15,6 +15,7 @@ from app.services.chat_intents import (
     JUNCTION_NAMES, MAX_ALERT_MINUTES, MAX_ALERTS, MAX_MINUTES, READY_QUESTIONS, ChatRequest,
 )
 from app.services.db_logger import DBLogger
+from app.services.prediction_service import PredictionService
 
 STALE_SECONDS = 15.0
 TITLES = {q["intent"]: q["label"].rstrip("?") for q in READY_QUESTIONS} | {
@@ -24,6 +25,7 @@ TITLES = {q["intent"]: q["label"].rstrip("?") for q in READY_QUESTIONS} | {
     "emergency_now": "Emergency vehicles now",
     "controller": "Control of the lights",
     "vehicle_count": "Vehicles on the road now",
+    "prediction": "Estimate for 2 minutes from now",
 }
 _KIND_NAMES = {
     "car": ("car", "cars"), "motorcycle": ("motorcycle", "motorcycles"), "bus": ("bus", "buses"),
@@ -63,14 +65,16 @@ def _capital(text: str) -> str:
 class ChatAnswers:
     """One method per intent. Each returns title, text, facts, items and the time of the data."""
 
-    def __init__(self, store: InMemoryStateStore, db_logger: Optional[DBLogger]) -> None:
+    def __init__(self, store: InMemoryStateStore, db_logger: Optional[DBLogger],
+                 prediction: Optional[PredictionService] = None) -> None:
         self._store = store
         self._db = db_logger
+        self._prediction_service = prediction
 
     async def answer(self, request: ChatRequest) -> Dict[str, Any]:
         intent = request.intent
         # A past period changes "now" questions into a summary of that period.
-        if request.minutes is not None and intent not in ("last_alerts", "controller"):
+        if request.minutes is not None and intent not in ("last_alerts", "controller", "prediction"):
             intent = "summary"
         result = {"intent": intent, "title": TITLES[intent], "facts": [], "items": [], "data_time": None}
         try:
@@ -262,6 +266,25 @@ class ChatAnswers:
             text += f" All types together: {len(vehicles)}."
             facts["All vehicles"] = str(len(vehicles))
         return self._now_answer(live, text, facts)
+
+    # -- the estimate for 2 minutes from now -------------------------------------------
+
+    async def _prediction(self, request: ChatRequest) -> Dict[str, Any]:
+        """The same numbers and the same warning as on the Analytics page."""
+        if self._prediction_service is None:
+            raise NoData("The estimate is not ready yet. Please ask again in a few seconds.")
+        estimate = self._prediction_service.snapshot()
+        only = "I can only estimate 2 minutes ahead."
+        if estimate["status"] != "ready":
+            raise NoData(f"{only} {estimate['message']}")
+        rows = [r for r in estimate["junctions"] if request.junction_id in (None, r["id"])]
+        parts = [f"{place_name(r['id'])} {r['expected']:.1f}, {r['change']}" for r in rows]
+        return {
+            "text": f"{only} Vehicles per km expected on the busiest road, compared with the last minute: {'; '.join(parts)}. "
+                    f"{estimate['reading']} {estimate['note']}",
+            "facts": [{"label": place_name(r["id"]), "value": f"now {r['now']:.1f}, expected {r['expected']:.1f}"} for r in rows],
+            "data_time": estimate["made_at"],
+        }
 
     # -- answers from stored data --------------------------------------------------
 
