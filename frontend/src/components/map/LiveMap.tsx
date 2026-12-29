@@ -412,10 +412,15 @@ export default function LiveMap({ mode, insets = NO_INSETS, corner, className }:
       const triesFor = (text: string) =>
         [[outX, outY], [outX, -outY], [-outX, outY], [-outX, -outY]].map(([sx, sy]) => spot(sx, sy, widthOf(text)));
       const fits = (b: Box) => inside(b, free) && !touches(b, zoomBox) && !touches(b, cornerBox) && !pills.some((pill) => touches(b, pill.at));
+      // No side has room: slide along the screen until no panel covers it.
+      const pushedIn = (b: Box) => {
+        const dx = Math.max(0, free.left - b.left) || Math.min(0, free.right - b.right);
+        return { ...b, left: b.left + dx, right: b.right + dx };
+      };
       // Following, pills stay with their junctions and may leave the screen.
       const at = follow ? undefined : triesFor(note).find(fits);
       if (!at) misfits += 1;
-      pills.push({ j, name, note, at: at ?? triesFor(note)[0] });
+      pills.push({ j, name, note, at: at ?? (follow ? triesFor(note)[0] : pushedIn(triesFor(note)[0])) });
     });
     return { pills, misfits };
   };
