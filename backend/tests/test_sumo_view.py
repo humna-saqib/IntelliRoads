@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import shutil
 import subprocess
 from pathlib import Path
@@ -9,6 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from app.api.routes import sumo_view as route
 from app.main import app
 from app.services import sumo_view as module
 from app.services import traci_session as session_module
@@ -61,6 +63,26 @@ async def test_route_waits_then_serves_a_fresh_picture_only(async_client, view, 
 
     view._frame_time -= module.MAX_FRAME_AGE_S + 1
     assert (await async_client.get(URL)).status_code == 202
+
+
+async def test_route_holds_the_answer_until_there_is_a_new_picture(async_client, view, monkeypatch):
+    monkeypatch.setattr(route, "HOLD_SECONDS", 0.3)
+    view.active = True
+    view._frame, view._frame_time, view.frame_id = PNG, module.time.monotonic(), "1"
+    assert (await async_client.get(URL, params={"after": "0"})).headers["x-frame-id"] == "1"
+    assert (await async_client.get(URL, params={"after": "1"})).status_code == 204
+
+    held = asyncio.create_task(async_client.get(URL, params={"after": "1"}))
+    await asyncio.sleep(0.1)
+    assert not held.done()
+    view.frame_id = "2"
+    response = await held
+    assert (response.status_code, response.headers["x-frame-id"]) == (200, "2")
+
+    held = asyncio.create_task(async_client.get(URL, params={"after": "2"}))
+    await asyncio.sleep(0.1)
+    view.fail()
+    assert (await held).status_code == 503
 
 
 def test_pictures_are_taken_only_while_somebody_watches(tmp_path):
