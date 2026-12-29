@@ -40,6 +40,16 @@ cd ~/IntelliRoads/deploy && ./update.sh
 
 It makes a backup first. The database and settings are kept.
 
+## Turn the server off by itself
+
+First check in AWS that a shutdown only stops the server: EC2, Instances, select it, Actions, Instance settings, Change shutdown behavior, **Stop**. With Terminate, a shutdown deletes the server.
+
+```bash
+./auto-stop.sh on
+```
+
+The server then turns off after 60 minutes with no signed in dashboard open, no SSH login and no update running. An open tab counts as use. `./auto-stop.sh off` ends this and `./auto-stop.sh status` shows it. Turn the server on again in AWS with Start instance; the site comes back by itself.
+
 ## If something is wrong
 
 ```bash
