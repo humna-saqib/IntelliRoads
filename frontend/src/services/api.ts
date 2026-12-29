@@ -21,7 +21,7 @@ import type {
 
 const BASE_URL = '/api';
 
-function getAuthHeaders(): Record<string, string> {
+export function getAuthHeaders(): Record<string, string> {
   const token = localStorage.getItem('intelliroads_token');
   const headers: Record<string, string> = { 'Accept': 'application/json' };
   if (token) {
@@ -30,7 +30,7 @@ function getAuthHeaders(): Record<string, string> {
   return headers;
 }
 
-function handleAuthError(response: Response) {
+export function handleAuthError(response: Response) {
   if (response.status === 401) {
     localStorage.removeItem('intelliroads_token');
     window.dispatchEvent(new Event('intelliroads:unauthorized'));
