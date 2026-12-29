@@ -81,7 +81,7 @@ export default function DashboardPage() {
     <>
       <section aria-label="Live overview" className="relative flex flex-col xl:h-screen xl:min-h-[560px]">
         <div className="relative h-[64vh] min-h-[440px] xl:absolute xl:inset-0 xl:h-full">
-          <LiveMap mode={mode} insets={wide ? { left: 336, right: lightsOpen ? 344 : 64, top: 88, bottom: 72 } : { left: 0, right: 0, top: 88, bottom: 56 }} />
+          <LiveMap mode={mode} insets={wide ? { left: 336, right: lightsOpen ? 344 : 64, top: 88, bottom: 72 } : { left: 0, right: 0, top: 88, bottom: 56 }} corner={wide && !lightsOpen ? { width: 248, height: 166 } : undefined} />
           <MapModeSwitch
             mode={mode}
             onChange={setMode}
