@@ -21,7 +21,7 @@ import type {
 
 const BASE_URL = '/api';
 
-function getAuthHeaders(): Record<string, string> {
+export function getAuthHeaders(): Record<string, string> {
   const token = localStorage.getItem('intelliroads_token');
   const headers: Record<string, string> = { 'Accept': 'application/json' };
   if (token) {
@@ -30,7 +30,7 @@ function getAuthHeaders(): Record<string, string> {
   return headers;
 }
 
-function handleAuthError(response: Response) {
+export function handleAuthError(response: Response) {
   if (response.status === 401) {
     localStorage.removeItem('intelliroads_token');
     window.dispatchEvent(new Event('intelliroads:unauthorized'));
@@ -177,9 +177,12 @@ export async function fetchEmergency(): Promise<EmergencyResponse> {
   return apiFetch<EmergencyResponse>('/emergency');
 }
 
-/** The latest sumo-gui picture. `image` is null while the first one is being taken. */
-export async function fetchSumoFrame(signal: AbortSignal): Promise<{ image: Blob | null } | { unavailable: string }> {
-  const response = await fetch(`${BASE_URL}/sumo-view/frame`, { headers: getAuthHeaders(), signal, cache: 'no-store' });
+/** `image` is null when there is no new picture. `id` is known before the picture has been downloaded. */
+export type SumoFrame = { id: string | null; image: Promise<Blob> | null } | { unavailable: string };
+
+/** The next sumo-gui picture. The server holds the answer until there is one other than `after`. */
+export async function fetchSumoFrame(after: string, signal: AbortSignal): Promise<SumoFrame> {
+  const response = await fetch(`${BASE_URL}/sumo-view/frame?after=${encodeURIComponent(after)}`, { headers: getAuthHeaders(), signal, cache: 'no-store' });
   if (response.status === 503) {
     const body = await response.json().catch(() => null);
     return { unavailable: body?.detail ?? 'SUMO view is not available on this server.' };
@@ -188,7 +191,7 @@ export async function fetchSumoFrame(signal: AbortSignal): Promise<{ image: Blob
     handleAuthError(response);
     throw new Error(`API error ${response.status} at /sumo-view/frame`);
   }
-  return { image: response.status === 200 ? await response.blob() : null };
+  return { id: response.headers.get('X-Frame-Id'), image: response.status === 200 ? response.blob() : null };
 }
 
 export type ControllerMode = 'RULE_BASED' | 'DQN';

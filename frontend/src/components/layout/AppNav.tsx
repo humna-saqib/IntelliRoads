@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  BarChart3, FileText, LayoutDashboard, LogOut, Map, Menu, Moon, RefreshCw, Settings2, ShieldAlert, Sun, X,
+  BarChart3, FileText, LayoutDashboard, LogOut, Map, Menu, Moon, RefreshCw, Scale, Settings2, ShieldAlert, Sun, X,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTraffic } from '../../context/TrafficContext';
@@ -11,6 +11,7 @@ import AlertBell from './AlertBell';
 const PAGES = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
   { to: '/map', label: 'Map', icon: Map },
+  { to: '/compare', label: 'Compare', icon: Scale },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/alerts', label: 'Alerts', icon: ShieldAlert },
   { to: '/reports', label: 'Reports', icon: FileText },
@@ -56,7 +57,7 @@ export default function AppNav({ onLogout }: { onLogout: () => void }) {
               to={to}
               end={to === '/'}
               data-label={label}
-              className="nav-link flex h-12 flex-col justify-center rounded px-gutter-md text-body-md lg:max-xl:px-gutter-sm"
+              className="nav-link flex h-12 flex-col justify-center rounded px-gutter-sm text-body-md after:!inset-x-2 xl:px-gutter-md xl:after:!inset-x-4"
             >
               {label}
             </NavLink>

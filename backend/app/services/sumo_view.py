@@ -50,6 +50,7 @@ class SumoView:
         self._pending = False
         self._frame: Optional[bytes] = None
         self._frame_time = 0.0
+        self.frame_id = ""                     # names the picture; grows, also over a restart
 
     @classmethod
     def from_env(cls) -> Optional["SumoView"]:
@@ -167,6 +168,7 @@ class SumoView:
             return
         if data[-8:-4] == b"IEND":      # a complete PNG
             self._frame, self._frame_time = data, time.monotonic()
+            self.frame_id = str(time.time_ns() // 1_000_000)
 
     def _path(self) -> str:
         return os.path.join(self._dir or tempfile.gettempdir(), "frame.png")
