@@ -4,6 +4,7 @@ services:
   app:
     build: { context: .., target: app }
     restart: unless-stopped
+    init: true   # cleans up after the short programs that the Compare tab starts
     env_file: .env
     environment:
       ALLOWED_ORIGINS: https://${DOMAIN},https://www.${DOMAIN}

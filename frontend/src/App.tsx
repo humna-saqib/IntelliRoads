@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { TrafficProvider } from './context/TrafficContext';
 import AppNav from './components/layout/AppNav';
 import {
-  AlertHistoryPage, AnalyticsPage, DashboardPage, MapPage, PageErrorBoundary, ReportsPage, SettingsPage, pageLoading, prefetchPages,
+  AlertHistoryPage, AnalyticsPage, ComparePage, DashboardPage, MapPage, PageErrorBoundary, ReportsPage, SettingsPage, pageLoading, prefetchPages,
 } from './pages/lazyPages';
 import LoginPage from './pages/LoginPage';
 
@@ -24,6 +24,7 @@ function AppRoutes() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/map" element={<MapPage />} />
+          <Route path="/compare" element={<Page label="Compare"><ComparePage /></Page>} />
           <Route path="/analytics" element={<Page label="Analytics"><AnalyticsPage /></Page>} />
           <Route path="/alerts" element={<Page label="Alert history"><AlertHistoryPage /></Page>} />
           <Route path="/reports" element={<Page label="Reports"><ReportsPage /></Page>} />

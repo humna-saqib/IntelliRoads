@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
 import { useTraffic } from '../../context/TrafficContext';
@@ -18,7 +18,7 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 
 const PHASE_WORD: Record<SignalPhase, string> = { GREEN: 'Green', YELLOW: 'Yellow', RED: 'Red' };
 const PHASE_VAR: Record<SignalPhase, string> = { GREEN: 'low', YELLOW: 'medium', RED: 'high' };
-const ZOOM_HINT = `Hold ${/Mac|iP(hone|ad)/.test(navigator.platform) ? 'Command' : 'Ctrl'} and scroll to zoom`;
+export const ZOOM_HINT = `Hold ${/Mac|iP(hone|ad)/.test(navigator.platform) ? 'Command' : 'Ctrl'} and scroll to zoom`;
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const KIND_WORD: Record<string, string> = { AMBULANCE: 'Ambulance', POLICE: 'Police', FIRETRUCK: 'Fire truck' };
 
@@ -114,11 +114,11 @@ const PLACE_NAMES: [string, number, number, [number, number] | null, string][] =
   ['Exchange Plaza', 103, 72, null, 'label-plaza'],
 ];
 
-interface Box { left: number; top: number; right: number; bottom: number }
-const touches = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+export interface Box { left: number; top: number; right: number; bottom: number }
+export const touches = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const inside = (a: Box, b: Box) => a.left >= b.left && a.top >= b.top && a.right <= b.right && a.bottom <= b.bottom;
 /** The box of a width by height label hung from (x, y); ax and ay are 0 (starts there) to 1 (ends there). */
-const boxAt = (x: number, y: number, width: number, height: number, ax: number, ay: number): Box => ({
+export const boxAt = (x: number, y: number, width: number, height: number, ax: number, ay: number): Box => ({
   left: x - width * ax, top: y - height * ay, right: x + width * (1 - ax), bottom: y + height * (1 - ay),
 });
 
@@ -129,7 +129,7 @@ const SHIFTS = [0, -30, 30, -60, 60, -90, 90, -120, 120];
  * Street and place names. A street name that would leave the free area or sit under a label moves
  * along its road, or is left out if there is no room.
  */
-function PlaceNames({ p, scale, free, covered }: { p: Project; scale: number; free: Box; covered: Box[] }) {
+export function PlaceNames({ p, scale, free, covered }: { p: Project; scale: number; free: Box; covered: Box[] }) {
   const size = Math.max(9, Math.min(14, 7 * scale));
   return (
     <g aria-hidden="true">
@@ -213,7 +213,7 @@ const KEY_ITEMS: [string, string, number][] = [
   ['car', 'car5', 5.4], ['motorcycle', 'moto', 3], ['bus', 'bus0', 12.6], ['emergency', 'ambulance', 6.6],
 ];
 
-export function MapKey({ className }: { className?: string }) {
+export function MapKey({ className, children }: { className?: string; children?: ReactNode }) {
   const uid = `key${useId().replace(/:/g, '')}`;
   return (
     <ul aria-label="Map key" className={clsx('flex flex-wrap items-center gap-x-gutter-md gap-y-gutter-xs text-label-sm', className)}>
@@ -226,7 +226,7 @@ export function MapKey({ className }: { className?: string }) {
           {type}
         </li>
       ))}
-      <li className="text-on-surface-variant">Road: free below 20 per km, busy 20 to 40, very busy above 40</li>
+      {children ?? <li className="text-on-surface-variant">Road: free below 20 per km, busy 20 to 40, very busy above 40</li>}
     </ul>
   );
 }
