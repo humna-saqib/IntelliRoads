@@ -15,6 +15,8 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+SEND_SECONDS = 2.0  # one client that stopped reading must not hold up the simulation
+
 
 class WebSocketManager:
     """
@@ -23,6 +25,7 @@ class WebSocketManager:
 
     def __init__(self) -> None:
         self._connections: List[WebSocket] = []
+        self._closing: set[asyncio.Task] = set()
         logger.info("WebSocketManager initialised.")
 
     async def connect(self, websocket: WebSocket) -> None:
@@ -74,10 +77,23 @@ class WebSocketManager:
         Safely send JSON message to a single connection.
         """
         try:
-            await websocket.send_json(data)
+            await asyncio.wait_for(websocket.send_json(data), SEND_SECONDS)
+        except asyncio.TimeoutError:
+            logger.info("A client did not take the data in time. Its connection is closed.")
+            inactive_list.append(websocket)
+            # Not awaited, because closing also waits for the client. The browser connects again.
+            task = asyncio.create_task(self._close_safe(websocket))
+            self._closing.add(task)
+            task.add_done_callback(self._closing.discard)
         except Exception as exc:
             logger.debug(f"Failed to send to socket: {exc}")
             inactive_list.append(websocket)
+
+    async def _close_safe(self, websocket: WebSocket) -> None:
+        try:
+            await websocket.close(code=1011)
+        except Exception as exc:
+            logger.debug(f"Failed to close socket: {exc}")
 
     def get_connection_count(self) -> int:
         """

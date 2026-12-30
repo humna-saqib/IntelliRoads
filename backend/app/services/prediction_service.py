@@ -154,6 +154,11 @@ class PredictionService:
         except Exception as exc:  # noqa: BLE001 - the live loop must go on
             self._fail(exc)
 
+    def shift(self, seconds: float) -> None:
+        """After a pause: the last estimate is as old as before it."""
+        if self._latest is not None:
+            self._latest["made_at"] += seconds
+
     def not_live(self) -> None:
         """The simulator is not connected: sample data is never used for an estimate."""
         if self._problem != MOCK:

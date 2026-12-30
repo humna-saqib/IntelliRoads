@@ -1,5 +1,5 @@
 #!/bin/bash
-# Updates the site to the newest merged code each time the server starts.
+# Updates the site to the newest merged code each time the server starts, and each night if no dashboard is open.
 #   ./auto-update.sh on       start doing this
 #   ./auto-update.sh off      stop doing this
 #   ./auto-update.sh status   show the setting and the last result
@@ -8,6 +8,8 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 UNIT=/etc/systemd/system/intelliroads-auto-update.service
+NIGHT=/etc/systemd/system/intelliroads-auto-update-night
+NIGHT_TIME=${NIGHT_TIME:-22:00 UTC}
 STATE=${STATE:-$HOME/.intelliroads-auto-update}   # last commit tried, and how it went
 TRIES=${TRIES:-36}                                # 5 seconds apart
 
@@ -59,6 +61,14 @@ put_back() {
 
 case "${1:-status}" in
 run) run ;;
+night)  # run by the timer
+    open=$(sudo ./auto-stop.sh dashboards)
+    if [ "$open" -gt 0 ]; then
+        echo "A dashboard is open. The site stays as it is."
+    else
+        run
+    fi
+    ;;
 on)
     sudo tee "$UNIT" > /dev/null <<UNITFILE
 [Unit]
@@ -73,12 +83,31 @@ TimeoutStartSec=45min
 [Install]
 WantedBy=multi-user.target
 UNITFILE
+    sudo tee "$NIGHT.service" > /dev/null <<UNITFILE
+[Unit]
+Description=Update IntelliRoads at night when no dashboard is open
+[Service]
+Type=oneshot
+User=$USER
+ExecStart=/bin/bash $PWD/auto-update.sh night
+TimeoutStartSec=45min
+UNITFILE
+    sudo tee "$NIGHT.timer" > /dev/null <<UNITFILE
+[Unit]
+Description=Update IntelliRoads each night
+[Timer]
+OnCalendar=*-*-* $NIGHT_TIME
+[Install]
+WantedBy=timers.target
+UNITFILE
     sudo systemctl daemon-reload
     sudo systemctl enable intelliroads-auto-update.service
-    echo "On. The site updates each time the server starts."
+    sudo systemctl enable --now intelliroads-auto-update-night.timer
+    echo "On. The site updates each time the server starts, and at $NIGHT_TIME if no dashboard is open."
     ;;
 off)
     sudo systemctl disable intelliroads-auto-update.service
+    sudo systemctl disable --now intelliroads-auto-update-night.timer 2> /dev/null || true   # not there before the first "on"
     echo "Off. Use ./update.sh to update."
     ;;
 status)

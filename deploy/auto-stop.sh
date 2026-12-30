@@ -36,6 +36,7 @@ check)  # run by the timer every minute
         ${POWEROFF:-systemctl poweroff}
     fi
     ;;
+dashboards) dashboards || true ;;  # asked by auto-update.sh. No IPv6 file is not an error
 on)
     minutes=${2:-60}
     [[ $minutes =~ ^[0-9]+$ ]] && [ "$minutes" -ge 15 ] || { echo "Use a whole number, 15 or more."; exit 1; }
