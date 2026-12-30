@@ -2,7 +2,7 @@
 IntelliRoads — API routes aggregator.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.vehicles import router as vehicles_router
@@ -29,8 +29,16 @@ api_router = APIRouter(prefix="/api")
 # Unprotected authentication router
 api_router.include_router(auth_router)
 
+
+async def viewer(request: Request, _: dict = Depends(get_current_user)) -> None:
+    """A signed in call counts as somebody watching, and ends a pause of the live simulation."""
+    idle = getattr(request.app.state, "idle", None)
+    if idle is not None:
+        await idle.seen()
+
+
 # Protected dashboard endpoints
-protected_deps = [Depends(get_current_user)]
+protected_deps = [Depends(viewer)]
 api_router.include_router(vehicles_router, dependencies=protected_deps)
 api_router.include_router(classification_router, dependencies=protected_deps)
 api_router.include_router(density_router, dependencies=protected_deps)

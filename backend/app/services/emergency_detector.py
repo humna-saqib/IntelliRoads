@@ -64,6 +64,13 @@ class EmergencyVehicleDetector:
     # Public API
     # ------------------------------------------------------------------
 
+    def shift(self, seconds: float) -> None:
+        """After a pause: the paused time does not count as time on the road."""
+        for vehicle_id, state in self._active.items():
+            self._active[vehicle_id] = state.model_copy(
+                update={"first_detected_at": state.first_detected_at + seconds}
+            )
+
     def detect(
         self,
         vehicles: List[VehicleData],

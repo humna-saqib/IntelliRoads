@@ -36,6 +36,7 @@ from app.services.signal_preemption import SignalPreemption
 from app.services.occupancy_calculator import OccupancyCalculator
 from app.services.performance_metrics_service import PerformanceMetricsService
 from app.services.prediction_service import PredictionService
+from app.services.idle_pause import IdlePause
 from app.services.rl_environment import RLEnvironment
 from app.agent.dqn_agent import DQNAgent
 from app.environment.sumo_environment import SUMOEnvironment
@@ -58,6 +59,20 @@ ws_manager = WebSocketManager()
 sim_loop_task: asyncio.Task | None = None
 
 
+async def close_alerts(detector: CongestionDetector, db_logger: DBLogger) -> bool:
+    """End the open alerts before a pause, so the paused time is not stored as a jam.
+    A road that is still full afterwards gets a new alert.
+    False when one could not be stored: the pause must then wait for the next step."""
+    try:
+        for event in detector.get_all_active():
+            await db_logger.close_alert(event)
+            detector.resolve_event(event.id)
+    except Exception as exc:  # noqa: BLE001
+        logger.error(f"Open alerts could not be closed, so the pause waits: {exc}")
+        return False
+    return True
+
+
 async def simulate_loop(
     session: TraCISession,
     data_service: VehicleDataService,
@@ -75,6 +90,7 @@ async def simulate_loop(
     prediction: PredictionService,
     store: InMemoryStateStore,
     manager: WebSocketManager,
+    idle: IdlePause,
 ) -> None:
     """
     Background loop that advances the simulation, processes telemetry,
@@ -84,6 +100,12 @@ async def simulate_loop(
     preemption = None  # created once live TraCI data is available
     try:
         while True:
+            # 0. Rest while nobody is watching (RUN_WHEN_WATCHED=1)
+            if idle.due(manager.get_connection_count()) and await close_alerts(congestion_detector, db_logger):
+                slept = await idle.rest()
+                emergency_detector.shift(slept)
+                prediction.shift(slept)
+
             start_time = time.time()
 
             # 1. Step simulation
@@ -258,6 +280,7 @@ async def simulate_loop(
                 await db_logger.log_rl_experiences(rl_experiences)
             except Exception as exc:  # noqa: BLE001
                 logger.error(f"DB logging failed for this tick: {exc}")
+            idle.fresh()  # only now: waiting requests also read the database
 
             # 8. Broadcast state snapshot to all connected WebSocket clients
             snapshot = await store.get_full_snapshot()
@@ -377,6 +400,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.dqn_controller = dqn_controller
     app.state.congestion_detector = congestion_detector
     app.state.prediction = PredictionService()
+    app.state.idle = IdlePause.from_env()
 
     # Start simulation loop in the background
     sim_loop_task = asyncio.create_task(
@@ -397,6 +421,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             prediction=app.state.prediction,
             store=state_store,
             manager=ws_manager,
+            idle=app.state.idle,
         )
     )
 
@@ -472,6 +497,7 @@ async def ws_live(websocket: WebSocket, token: str | None = None):
     if not verify_ws_token(token):
         await websocket.close(code=1008)
         return
+    await app.state.idle.seen()
     await websocket_endpoint(websocket, ws_manager, state_store)
 
 

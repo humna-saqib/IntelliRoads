@@ -174,7 +174,8 @@ class DBLogger:
         """
         Aggregate performance metrics into simulation-time-minute buckets
         (not wall-clock minutes, since sim speed can vary independently
-        of real time). Returns the most recent *limit* minutes, oldest first.
+        of real time). Only readings of the last *limit* real minutes count, so
+        an old run or the time before a pause never shows as recent. Oldest first.
         """
         grouped_query = """
             SELECT
@@ -192,11 +193,12 @@ class DBLogger:
                 MIN(sim_time) AS start_sim_time,
                 MAX(sim_time) AS end_sim_time
             FROM performance_metrics
+            WHERE timestamp >= ?
             GROUP BY minute_bucket
             ORDER BY minute_bucket DESC
             LIMIT ?
         """
-        cursor = await self._db.connection.execute(grouped_query, (limit,))
+        cursor = await self._db.connection.execute(grouped_query, (time.time() - limit * 60, limit))
         rows = await cursor.fetchall()
         columns = [d[0] for d in cursor.description]
         summaries = [
@@ -697,6 +699,11 @@ class DBLogger:
             (now, event_id, event_id),
         )
         await self._db.connection.commit()
+
+    async def close_alert(self, event: CongestionEvent) -> None:
+        """Store the end of an alert. The next jam on that road is then a new alert."""
+        await self.mark_event_resolved(event.id)
+        self._last_congestion_status.pop(event.intersection_id, None)
 
     async def _log_congestion_events(
         self, sim_time: float, congestion_response: CongestionResponse, ts: float

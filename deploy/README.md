@@ -46,9 +46,15 @@ It makes a backup first. The database and settings are kept.
 ./auto-update.sh on
 ```
 
-Each time the server starts, it gets the newest code from `main`, makes a backup and updates the site. If the new version does not build or answer, the old one is put back. `./auto-update.sh status` shows the last result, and `./auto-update.sh off` ends this.
+Each time the server starts, and each night at 22:00 UTC if no dashboard is open, it gets the newest code from `main`, makes a backup and updates the site. If the new version does not build or answer, the old one is put back. `./auto-update.sh status` shows the last result, and `./auto-update.sh off` ends this.
 
-Everything merged into `main` then goes live at the next start, so merge only finished work.
+Everything merged into `main` then goes live by itself, so merge only finished work.
+
+## Keep the server on all the time
+
+The server can stay on day and night. The simulation runs only while a signed in dashboard is open. It rests 2 minutes after the last one closes, and goes on from the same place when somebody signs in again. After each start it first runs for 10 minutes, so the roads are not empty. An open tab counts as use. To let the simulation run all the time, add `RUN_WHEN_WATCHED=0` to `.env` and run `sudo docker compose up -d --no-deps app`.
+
+If the server turns itself off now, stop that with `./auto-stop.sh off`. Run `./auto-update.sh on` once more, so the server also updates at night. A server that never stops would not update otherwise.
 
 ## Turn the server off by itself
 
@@ -95,7 +101,7 @@ sudo docker compose logs --tail 50
 
 ## Good to know
 
-- Live readings older than 48 hours are deleted (`KEEP_HOURS` in `.env` changes this).
+- Live readings older than 48 hours are deleted (`KEEP_HOURS` in `.env` changes this). After more than 48 hours without a visitor the reports start again.
 - Traffic is simulated. This is not data from real roads.
 - One simulation is shared by everyone who is signed in.
 - "Open SUMO view" on the Overview and Map pages shows the simulator's own picture (view only). It uses about 70 MB more memory. To turn it off, add `SUMO_VIEW=0` to `.env` and run `./update.sh`. If it cannot start, the site runs without it and `sudo docker compose logs app` says why.
