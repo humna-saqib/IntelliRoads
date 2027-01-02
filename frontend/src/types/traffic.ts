@@ -2,6 +2,8 @@ export type VehicleType = 'car' | 'motorcycle' | 'bus' | 'emergency' | 'unknown'
 export type DensityLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 export type CongestionStatus = 'CLEAR' | 'CONGESTED';
 export type SignalPhase = 'GREEN' | 'YELLOW' | 'RED';
+/** The light of each road into a junction, by the side the traffic comes from. */
+export type JunctionLights = Record<'north' | 'east' | 'south' | 'west', SignalPhase>;
 
 export interface VehicleData {
   vehicle_id: string;
@@ -129,6 +131,7 @@ export interface IntersectionData {
   id: string;
   name: string;
   signal: SignalPhase;
+  lights?: JunctionLights | null; // none: not known
   congestion_status: CongestionStatus;
   vehicle_count: number;
   density: number;
