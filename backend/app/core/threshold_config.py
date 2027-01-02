@@ -16,13 +16,13 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import threading
 from pathlib import Path
 from typing import Dict, Optional
 
 from pydantic import BaseModel, Field
 
+from app.core.junctions import LANE_TO_JUNCTION
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -41,21 +41,11 @@ CONFIG_PATH = Path(
 
 KNOWN_JUNCTIONS = ["junctionA", "junctionB", "junctionC", "junctionD"]
 
-# lane_id -> junction_id, derived from the naming convention used throughout
-# the codebase (lane_<JunctionLetter>_<direction>_in, e.g. lane_A_west_in).
-# Inter-junction connector lanes (e.g. lane_AB_west) don't belong to a single
-# junction and are intentionally left unmapped - they fall back to the
-# global default threshold rather than guessing which junction owns them.
-_LANE_JUNCTION_PATTERN = re.compile(r"^lane_([A-D])_")
-
 
 def junction_for_lane(lane_id: str) -> Optional[str]:
-    """Return the owning junction_id for a lane, or None if the lane isn't
-    uniquely owned by a single junction (e.g. an inter-junction connector)."""
-    match = _LANE_JUNCTION_PATTERN.match(lane_id)
-    if match:
-        return f"junction{match.group(1)}"
-    return None
+    """Return the junction a lane leads into (a lane from A to B belongs to
+    B), or None for a lane that is not monitored (e.g. an exit lane)."""
+    return LANE_TO_JUNCTION.get(lane_id)
 
 
 class JunctionThresholds(BaseModel):
