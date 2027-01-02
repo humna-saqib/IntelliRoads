@@ -96,7 +96,6 @@ class RLEnvironment:
             e.intersection_id
             for e in congestion_response.events
             if (e.status if isinstance(e.status, str) else e.status.value) == "CONGESTED"
-            and e.resolved_at is None
         }
 
         experiences: List[RLExperience] = []

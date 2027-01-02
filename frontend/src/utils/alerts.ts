@@ -93,9 +93,9 @@ function applySnapshot(state: AlertState, { events, timestamp }: CongestionRespo
       ? since - state.last < QUIET_SECONDS
       : since - old.endedAt < SAME_JAM_SECONDS));
     if (same) {
-      // "Mark resolved" on a road that is still full opens a new event, but the jam did not start again.
-      const resolved = old.endedAt === null && Object.keys(lanes).some((lane) => old.lanes[lane] && old.known.includes(lane));
-      jams[junction] = { ...old, lanes, since: sameEvent || resolved ? old.since : since, endedAt: null };
+      // A new alert on a road that was marked resolved before is new again.
+      const known = old.known.filter((lane) => lanes[lane] && lanes[lane] === old.lanes[lane]);
+      jams[junction] = { ...old, lanes, known, since: sameEvent ? old.since : since, endedAt: null };
     } else {
       const known = Object.keys(lanes).filter((lane) => state.stored.includes(lanes[lane]) || state.stored.includes(resolvedKey(lanes[lane])));
       // Jams that were there when the page opened are counted, but get no message.
