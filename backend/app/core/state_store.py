@@ -40,6 +40,7 @@ class InMemoryStateStore:
         self._emergency: Optional[EmergencyResponse] = None
         self._occupancy: Optional[OccupancyResponse] = None
         self._performance: Optional[PerformanceSnapshot] = None
+        self._lights: Dict[str, Dict[str, str]] = {}
         # Must match DQNController's default mode in main.py's lifespan setup:
         # the simulate loop reads this value and calls dqn_controller.set_mode()
         # with it every tick (including the first), so a mismatch here would
@@ -69,6 +70,7 @@ class InMemoryStateStore:
         emergency: Optional[EmergencyResponse] = None,
         occupancy: Optional[OccupancyResponse] = None,
         performance: Optional[PerformanceSnapshot] = None,
+        lights: Optional[Dict[str, Dict[str, str]]] = None,
     ) -> None:
         """
         Atomically update all cached state elements.
@@ -85,6 +87,7 @@ class InMemoryStateStore:
                 self._occupancy = occupancy
             if performance is not None:
                 self._performance = performance
+            self._lights = lights or {}     # never keep old lights when they cannot be read
             self._sim_time = sim_time
             self._last_update = time.time()
             logger.debug(f"State store updated at sim_time={sim_time:.1f}s")
@@ -182,6 +185,9 @@ class InMemoryStateStore:
                     "id": j_id,
                     "name": name,
                     "signal": sig_phase,
+                    # Real colour of each road, by the side the traffic comes from.
+                    # None: not known (no simulator, or it could not be read).
+                    "lights": self._lights.get(j_id),
                     "congestion_status": cong_status,
                     "vehicle_count": v_count,
                     "density": density_val

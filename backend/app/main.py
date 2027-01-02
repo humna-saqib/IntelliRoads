@@ -19,9 +19,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import api_router
 from app.core.database import Database
+from app.core.junctions import JUNCTION_LANES
 from app.core.state_store import InMemoryStateStore
 from app.services.traci_session import TraCISession
 from app.services.sumo_view import SumoView
+from app.services.approach_lights import ApproachLights
 from app.services.compare_service import compare_service
 from app.services.vehicle_data_service import VehicleDataService
 from app.core.threshold_config import threshold_config_service
@@ -98,6 +100,7 @@ async def simulate_loop(
     """
     logger.info("Simulation background loop started.")
     preemption = None  # created once live TraCI data is available
+    approach_lights = None  # the same
     try:
         while True:
             # 0. Rest while nobody is watching (RUN_WHEN_WATCHED=1)
@@ -121,6 +124,15 @@ async def simulate_loop(
             else:
                 import traci  # type: ignore
                 prediction.tick(traci, sim_time)
+
+            # 2.2. Real light of every road, before a controller changes it, so
+            #      it is the light the vehicles had on the way to these places.
+            lights = None
+            if not session.mock_mode:
+                if approach_lights is None:
+                    import traci  # type: ignore
+                    approach_lights = ApproachLights(traci, JUNCTION_LANES)
+                lights = approach_lights.read()
 
             # 2.5. Detect active emergency vehicles (ambulance/police/firetruck)
             approaching = None
@@ -260,6 +272,7 @@ async def simulate_loop(
                 emergency=emergency_response,
                 occupancy=occupancy_response,
                 performance=performance_snapshot,
+                lights=lights,
             )
 
             # 7.5. Persist telemetry to SQLite for historical/RL data collection.

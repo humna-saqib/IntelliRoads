@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { between, type Pose } from '../components/map/layout';
 
-/** One server update. `time` is the server clock in seconds, `greens` the junctions with a green light. */
-export interface Shot { time: number; poses: Map<string, Pose>; greens: string }
+/** One server update. `time` is the server clock in seconds, `lit` the colour of every light as text. */
+export interface Shot { time: number; poses: Map<string, Pose>; lit: string }
 
 const MIN_SPARE = 0.3; // seconds of data kept in hand beyond the normal gap between updates
 const START_SPARE = 0.5;
@@ -80,7 +80,7 @@ export class Playback<S extends Shot> {
     return this.head < newest.time;
   }
 
-  /** The last update reached. Lights, labels and the list of vehicles come from this one. */
+  /** The last update reached. Labels and the list of vehicles come from this one. */
   get shown(): S | undefined {
     const [a, b] = this.shots;
     return b && b.time <= this.head ? b : a;
@@ -119,7 +119,7 @@ export function usePlayback<S extends Shot>(latest: S | null, paint: (play: Play
   const paintNow = useRef(paint);
   const frame = useRef(0);
   const reached = useRef<S>();
-  const greens = useRef('');
+  const lit = useRef('');
   const calm = useRef<MediaQueryList>();
 
   const tick = useCallback(() => {
@@ -128,10 +128,10 @@ export function usePlayback<S extends Shot>(latest: S | null, paint: (play: Play
     const more = p.step(performance.now() / 1000, calm.current.matches);
     frame.current = more ? requestAnimationFrame(tick) : 0;
     paintNow.current(p);
-    const lit = (p.next ?? p.shown)?.greens ?? '';
-    if (p.shown !== reached.current || lit !== greens.current) {
+    const now = (p.next ?? p.shown)?.lit ?? '';
+    if (p.shown !== reached.current || now !== lit.current) {
       reached.current = p.shown;
-      greens.current = lit;
+      lit.current = now;
       render();
     }
   }, []);

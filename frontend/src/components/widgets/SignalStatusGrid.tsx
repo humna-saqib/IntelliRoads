@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useTraffic } from '../../context/TrafficContext';
 import type { SignalPhase } from '../../types/traffic';
 import { laneName } from '../../utils/labels';
+import { lightPhase, lightWords } from '../../utils/lights';
 import StateMessage from '../ui/StateMessage';
 
 const PHASES: SignalPhase[] = ['RED', 'YELLOW', 'GREEN'];
@@ -12,7 +13,7 @@ const LAMP: Record<SignalPhase, string> = {
 };
 
 /** Three lamps. The word beside them says the same, so colour is not the only sign. */
-function SignalLight({ phase }: { phase: SignalPhase }) {
+function SignalLight({ phase }: { phase?: SignalPhase }) {
   return (
     <span className="flex shrink-0 gap-gutter-xs" aria-hidden="true">
       {PHASES.map((p) => (
@@ -76,8 +77,8 @@ export default function SignalStatusGrid() {
 
                 <div className="mt-gutter-sm flex flex-wrap items-center gap-x-gutter-md gap-y-gutter-xs">
                   <span className="flex items-center gap-gutter-sm font-bold">
-                    <SignalLight phase={intersection.signal} />
-                    {sentence(intersection.signal)}
+                    <SignalLight phase={lightPhase(intersection.lights)} />
+                    {lightWords(intersection.lights)}
                   </span>
                   <span className={clsx('font-bold', congested ? 'text-status-high-text' : 'text-status-low-text')}>
                     {sentence(intersection.congestion_status)}

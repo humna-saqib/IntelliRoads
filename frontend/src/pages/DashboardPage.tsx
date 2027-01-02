@@ -19,6 +19,7 @@ import { primaryButton } from '../components/ui/buttons';
 import Tween from '../components/ui/Tween';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { junctionFor, junctionName, JUNCTION_NAMES } from '../utils/junctions';
+import { lightPhase, lightWords } from '../utils/lights';
 
 const wideButton = `${primaryButton} mt-gutter-md w-full`;
 
@@ -168,19 +169,19 @@ export default function DashboardPage() {
                 <ul className="mt-gutter-sm">
                   {intersections.map((i) => {
                     const sig = signals?.signals.find((s) => s.junction_id === i.id);
-                    const word = i.signal.charAt(0) + i.signal.slice(1).toLowerCase();
-                    const colour = i.signal === 'GREEN' ? 'bg-status-low' : i.signal === 'RED' ? 'bg-status-high' : 'bg-status-medium';
+                    const phase = lightPhase(i.lights);
+                    const colour = { GREEN: 'bg-status-low', YELLOW: 'bg-status-medium', RED: 'bg-status-high', none: 'bg-outline' }[phase ?? 'none'];
                     return (
                       <li key={i.id} className="row flex justify-between gap-gutter-sm border-t border-outline-variant py-gutter-sm">
                         <span>
                           <span className="block font-bold">{i.name}</span>
-                          <span className="text-on-surface-variant">{i.vehicle_count} vehicles</span>
-                        </span>
-                        <span className="text-right">
-                          <span className="flex items-center justify-end gap-gutter-sm font-bold">
-                            <span className={`h-3 w-3 rounded-full ${colour}`} />
-                            {word}
+                          <span className="flex items-center gap-gutter-xs text-label-sm">
+                            <span className={`h-3 w-3 shrink-0 rounded-full ${colour}`} />
+                            {lightWords(i.lights)}
                           </span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className="block text-on-surface-variant">{i.vehicle_count} vehicles</span>
                           {sig && <span className="tabular-nums text-on-surface-variant">{Math.round(sig.duration_seconds)} s phase</span>}
                         </span>
                       </li>

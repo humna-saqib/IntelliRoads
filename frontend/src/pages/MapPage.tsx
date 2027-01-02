@@ -7,6 +7,8 @@ import Card from '../components/ui/Card';
 import SumoViewButton from '../components/view/SumoViewButton';
 import AddCarsPanel from '../components/widgets/AddCarsPanel';
 import { fetchActiveModel, fetchControllerMode, type ControllerMode } from '../services/api';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { lightWords } from '../utils/lights';
 
 export default function MapPage() {
   const { emergency, intersections } = useTraffic();
@@ -14,6 +16,7 @@ export default function MapPage() {
   const [control, setControl] = useState<ControllerMode | null>(null);
 
   const [oldModel, setOldModel] = useState(false);
+  const wide = useMediaQuery('(min-width: 1024px)');
   const canFollow = Boolean(emergency?.active_vehicles?.length);
 
   useEffect(() => {
@@ -29,7 +32,12 @@ export default function MapPage() {
     <>
       <h1 className="sr-only">Traffic map</h1>
       <section aria-label="Live map" className="relative h-screen min-h-[560px]">
-        <LiveMap mode={mode} insets={{ top: 88, right: 0, bottom: 88, left: 0 }} />
+        <LiveMap
+          mode={mode}
+          insets={{ top: 88, right: 0, bottom: 88, left: 0 }}
+          corner={wide ? { width: 240, height: 168 } : { width: 224, height: 148 }}
+          foot={wide ? undefined : { width: 214, height: 152 }}
+        />
         <MapModeSwitch
           mode={mode}
           onChange={setMode}
@@ -52,7 +60,7 @@ export default function MapPage() {
               <li key={i.id} className="row border-t border-outline-variant py-gutter-sm">
                 <p className="font-bold">{i.name}</p>
                 <p className="text-on-surface-variant">
-                  {i.signal.charAt(0) + i.signal.slice(1).toLowerCase()} light, {i.vehicle_count} vehicles,{' '}
+                  {lightWords(i.lights)}, {i.vehicle_count} vehicles,{' '}
                   {i.density.toFixed(1)} per km, {i.congestion_status === 'CONGESTED' ? 'congested' : 'clear'}
                 </p>
               </li>
