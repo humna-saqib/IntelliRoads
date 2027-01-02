@@ -110,12 +110,16 @@ class ChatAnswers:
         return {"text": text, "facts": rows, "data_time": live["timestamp"], **more}
 
     @staticmethod
-    def _active_alerts(live: Dict[str, Any], junction_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def _jams(live: Dict[str, Any], junction_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Every full road, also when a person marked its alert resolved."""
         return [
             e for e in live["congestion"].get("events", [])
-            if e["status"] == "CONGESTED" and e["resolved_at"] is None
+            if e["status"] == "CONGESTED"
             and (junction_id is None or LANE_TO_JUNCTION.get(e["intersection_id"]) == junction_id)
         ]
+
+    def _active_alerts(self, live: Dict[str, Any], junction_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        return [e for e in self._jams(live, junction_id) if e["resolved_at"] is None]
 
     # -- answers about this moment -----------------------------------------------
 
@@ -125,7 +129,7 @@ class ChatAnswers:
         live = await self._live()
         kpis = live["kpis"]
         levels = {lane["level"] for lane in live["density"].get("lanes", [])}
-        jams = kpis["active_alerts"]
+        jams = len(self._jams(live))
         if jams:
             state = f"There {_is_are(jams)} {_many(jams, 'traffic jam')} now."
         elif "HIGH" in levels:
@@ -145,7 +149,7 @@ class ChatAnswers:
             "Vehicles": str(total),
             "Average speed": f"{kpis['average_speed']:.1f} m/s",
             "Average wait": f"{kpis['average_wait_time']:.1f} s",
-            "Active alerts": str(jams),
+            "Active alerts": str(kpis["active_alerts"]),
         })
 
     async def _busiest_junction(self, request: ChatRequest) -> Dict[str, Any]:
@@ -236,7 +240,7 @@ class ChatAnswers:
         junction = next(j for j in live["intersections"] if j["id"] == request.junction_id)
         name, count = place_name(junction["id"]), junction["vehicle_count"]
         wait, _ = self._junction_wait(live, junction["id"])
-        jams = len(self._active_alerts(live, junction["id"]))
+        jams = len(self._jams(live, junction["id"]))
         text = f"There {_is_are(count)} {_many(count, 'vehicle')} on the roads to {name}."
         if count:
             text += (
@@ -248,7 +252,7 @@ class ChatAnswers:
             "Vehicles": str(count),
             "Average wait": f"{wait:.1f} s",
             "Fullest road": f"{junction['density']:.1f} vehicles per km",
-            "Active alerts": str(jams),
+            "Active alerts": str(len(self._active_alerts(live, junction["id"]))),
         }, title=f"Traffic at {name}")
 
     async def _vehicle_count(self, request: ChatRequest) -> Dict[str, Any]:
@@ -345,6 +349,12 @@ class ChatAnswers:
                 text += f" Every junction has {most}."
             elif top:
                 text += f" {_names(top)} {'has' if len(top) == 1 else 'have'} the most now, with {most}{' each' * (len(top) > 1)}."
+        full = len(self._jams(live, request.junction_id)) - len(active)
+        if full:
+            text += (
+                f" {_many(full, 'road')} {_is_are(full)} still congested, but "
+                f"{'its alert was' if full == 1 else 'their alerts were'} marked resolved."
+            )
         if wanted > MAX_ALERTS:
             text += f" I can show at most {MAX_ALERTS}."
         return {"text": text, "items": items, "data_time": now, "title": f"Last alerts{where}"}

@@ -110,7 +110,7 @@ export default function CongestionAlerts() {
                     <Reading event={event} />
                     <p className="tabular-nums text-on-surface-variant">
                       Detected {formatTime(event.timestamp)}
-                      {cleared ? `, cleared ${formatTime(cleared)}` : ''}
+                      {cleared ? (event.status === 'CONGESTED' ? `, marked resolved ${formatTime(cleared)}. The road is still congested.` : `, cleared ${formatTime(cleared)}`) : ''}
                     </p>
                     {active && (
                       <button

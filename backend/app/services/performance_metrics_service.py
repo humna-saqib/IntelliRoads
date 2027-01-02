@@ -150,6 +150,8 @@ class PerformanceMetricsService:
         return avg_waiting_time, avg_queue_length
 
     def _update_congestion_counter(self, congestion_response: CongestionResponse) -> None:
+        """Count how often a road became full, also when its alert was marked resolved,
+        so that a click of a person does not change the result of a controller."""
         for event in congestion_response.events:
             status = event.status if isinstance(event.status, str) else event.status.value
             previous = self._last_congestion_status.get(event.intersection_id)

@@ -63,12 +63,12 @@ sim_loop_task: asyncio.Task | None = None
 
 async def close_alerts(detector: CongestionDetector, db_logger: DBLogger) -> bool:
     """End the open alerts before a pause, so the paused time is not stored as a jam.
-    A road that is still full afterwards gets a new alert.
+    A road that is still full afterwards gets a new alert, but not when a person marked it resolved.
     False when one could not be stored: the pause must then wait for the next step."""
     try:
         for event in detector.get_all_active():
             await db_logger.close_alert(event)
-            detector.resolve_event(event.id)
+            detector.resolve_event(event.id, keep_closed=False)
     except Exception as exc:  # noqa: BLE001
         logger.error(f"Open alerts could not be closed, so the pause waits: {exc}")
         return False

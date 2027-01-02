@@ -166,7 +166,7 @@ export default function SettingsPage() {
 
       <form noValidate onSubmit={(e) => handleSave(e, current)} className="glass w-full max-w-2xl rounded-xl p-gutter-lg">
         <h2 className="text-headline-md">{junctionName(current)}</h2>
-        <p className="mt-gutter-xs text-on-surface-variant">All limits are in vehicles per km.</p>
+        <p className="mt-gutter-xs text-on-surface-variant">All limits are in vehicles per km. They count on all 4 roads into this junction.</p>
 
         <div className="mt-gutter-lg flex flex-col gap-gutter-lg">
           {FIELDS.map(({ key, label, hint }) => {

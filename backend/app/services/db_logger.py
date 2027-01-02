@@ -5,7 +5,7 @@ Persists simulation telemetry into SQLite each tick so historical data
 is available for analysis and, later, DQN training. Vehicle counts and
 density/queue/wait metrics are logged every tick; signal decisions
 only when the computed decision actually changes; congestion events
-only on CLEAR<->CONGESTED transitions.
+only when an alert starts or ends.
 """
 
 from __future__ import annotations
@@ -44,9 +44,8 @@ class DBLogger:
         # Last-written green-phase duration per junction, to detect
         # real decision changes (avoids a row every tick).
         self._last_signal_duration: Dict[str, float] = {}
-        # Last-known congestion status per intersection, to detect
-        # CLEAR<->CONGESTED transitions.
-        self._last_congestion_status: Dict[str, str] = {}
+        # Event id of the open alert per lane, to detect when one starts or ends.
+        self._open_alerts: Dict[str, Optional[str]] = {}
 
     # ------------------------------------------------------------------
     # Public API – called once per simulation tick
@@ -703,51 +702,39 @@ class DBLogger:
     async def close_alert(self, event: CongestionEvent) -> None:
         """Store the end of an alert. The next jam on that road is then a new alert."""
         await self.mark_event_resolved(event.id)
-        self._last_congestion_status.pop(event.intersection_id, None)
+        self._open_alerts.pop(event.intersection_id, None)
 
     async def _log_congestion_events(
         self, sim_time: float, congestion_response: CongestionResponse, ts: float
     ) -> None:
         for event in congestion_response.events:
             status = event.status if isinstance(event.status, str) else event.status.value
-            previous_status = self._last_congestion_status.get(event.intersection_id)
+            open_id = event.id if status == "CONGESTED" and event.resolved_at is None else None
+            previous_id = self._open_alerts.get(event.intersection_id)
 
-            if previous_status == status:
-                continue  # No transition – skip logging this tick.
+            if previous_id == open_id:
+                continue  # Same alert, or still none, skip logging this tick.
 
-            if status == "CONGESTED":
-                # Start of a congestion event: INSERT a single row
+            if previous_id is not None:
+                # End of an alert: UPDATE its row, unless the resolve already did
+                await self._db.connection.execute(
+                    "UPDATE congestion_events SET status = 'CLEAR', resolved_at = ? "
+                    "WHERE event_id = ? AND resolved_at IS NULL",
+                    (event.resolved_at or ts, previous_id),
+                )
+            if open_id is not None:
+                # Start of an alert: INSERT a single row
                 await self._db.connection.execute(
                     "INSERT INTO congestion_events "
                     "(event_id, sim_time, intersection_id, direction, status, density_value, "
                     " threshold, timestamp, resolved_at) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
-                        event.id, sim_time, event.intersection_id, event.direction, "CONGESTED",
+                        open_id, sim_time, event.intersection_id, event.direction, "CONGESTED",
                         event.density_value, event.threshold, ts, None,
                     ),
                 )
-            elif status == "CLEAR" and previous_status == "CONGESTED":
-                # Resolution of a congestion event: UPDATE the existing row
-                resolved_time = event.resolved_at or ts
-                if event.id:
-                    cursor = await self._db.connection.execute(
-                        "UPDATE congestion_events SET status = 'CLEAR', resolved_at = ? WHERE event_id = ?",
-                        (resolved_time, event.id),
-                    )
-                    if cursor.rowcount == 0:
-                        await self._db.connection.execute(
-                            "UPDATE congestion_events SET status = 'CLEAR', resolved_at = ? "
-                            "WHERE id = (SELECT id FROM congestion_events WHERE intersection_id = ? AND resolved_at IS NULL ORDER BY timestamp DESC LIMIT 1)",
-                            (resolved_time, event.intersection_id),
-                        )
-                else:
-                    await self._db.connection.execute(
-                        "UPDATE congestion_events SET status = 'CLEAR', resolved_at = ? "
-                        "WHERE id = (SELECT id FROM congestion_events WHERE intersection_id = ? AND resolved_at IS NULL ORDER BY timestamp DESC LIMIT 1)",
-                        (resolved_time, event.intersection_id),
-                    )
 
-            self._last_congestion_status[event.intersection_id] = status
+            self._open_alerts[event.intersection_id] = open_id
 
 

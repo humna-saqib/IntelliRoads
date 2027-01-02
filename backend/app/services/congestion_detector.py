@@ -45,6 +45,12 @@ _LANE_DIRECTION: Dict[str, str] = {
     "lane_D_south_in": "S",
 }
 
+# After a person marked an alert resolved, the road must be clear for this long
+# without a break before it can get a new alert. One reading is one simulated second.
+# The longest light cycle is 130 s (two greens of 60 s, two yellows of 5 s), and a
+# queue goes up and down once in each cycle, so a shorter time would be one red light.
+CLEAR_SECONDS: int = 150
+
 
 class CongestionDetector:
     """
@@ -54,6 +60,10 @@ class CongestionDetector:
     :attr:`CONGESTION_THRESHOLD` vehicles/km.  Once density drops below
     the threshold the event is *resolved* (``resolved_at`` is set) and
     removed from the active set.
+
+    An alert that a person marked resolved stays closed while the road stays
+    full. The road is still reported as CONGESTED, with ``resolved_at`` set,
+    until it was clear for :data:`CLEAR_SECONDS`.
 
     Attributes
     ----------
@@ -65,6 +75,9 @@ class CongestionDetector:
 
     def __init__(self, threshold_config: Optional[ThresholdConfigService] = None) -> None:
         self._active_events: Dict[str, CongestionEvent] = {}
+        # Alerts a person marked resolved, and how long each road is clear since.
+        self._resolved_events: Dict[str, CongestionEvent] = {}
+        self._clear_seconds: Dict[str, int] = {}
         # Optional per-junction threshold overrides (Settings feature).
         # Falls back to CONGESTION_THRESHOLD for every lane if not supplied,
         # i.e. unchanged behavior from before this was configurable.
@@ -107,7 +120,7 @@ class CongestionDetector:
         total_congested = sum(
             1
             for e in current_events
-            if e.status == CongestionStatus.CONGESTED and e.resolved_at is None
+            if e.status == CongestionStatus.CONGESTED
         )
 
         logger.debug(
@@ -142,6 +155,18 @@ class CongestionDetector:
         threshold = self._threshold_for(intersection_id)
         is_over_threshold = density > threshold
         direction = _LANE_DIRECTION.get(intersection_id)
+
+        if intersection_id in self._resolved_events:
+            if is_over_threshold:
+                self._clear_seconds[intersection_id] = 0
+                resolved = self._resolved_events[intersection_id].model_copy(
+                    update={"density_value": density, "threshold": threshold}
+                )
+                self._resolved_events[intersection_id] = resolved
+                return resolved
+            self._clear_seconds[intersection_id] += 1
+            if self._clear_seconds[intersection_id] >= CLEAR_SECONDS:
+                del self._resolved_events[intersection_id]
 
         if is_over_threshold:
             if intersection_id not in self._active_events:
@@ -201,34 +226,33 @@ class CongestionDetector:
                     direction=direction,
                 )
 
-    def resolve_event(self, event_id_or_intersection_id: str) -> Optional[CongestionEvent]:
+    def resolve_event(
+        self, event_id_or_intersection_id: str, keep_closed: bool = True
+    ) -> Optional[CongestionEvent]:
         """
         Manually resolve an active congestion event by event ID or intersection/lane ID.
+
+        With *keep_closed* the road gets no new alert until it was really clear.
+        Resolving the same alert again returns the first result.
         """
-        target_key: Optional[str] = None
+        def find(events: Dict[str, CongestionEvent]) -> Optional[str]:
+            return next((k for k, ev in events.items() if event_id_or_intersection_id in (k, ev.id)), None)
 
-        if event_id_or_intersection_id in self._active_events:
-            target_key = event_id_or_intersection_id
-        else:
-            for k, ev in self._active_events.items():
-                if ev.id == event_id_or_intersection_id:
-                    target_key = k
-                    break
-
+        target_key = find(self._active_events)
         if target_key is not None:
-            existing = self._active_events.pop(target_key)
-            now = time.time()
-            resolved_event = existing.model_copy(
-                update={
-                    "status": CongestionStatus.CLEAR,
-                    "resolved_at": now,
-                }
-            )
+            resolved = self._active_events.pop(target_key).model_copy(update={"resolved_at": time.time()})
+            if keep_closed:
+                self._resolved_events[target_key] = resolved
+                self._clear_seconds[target_key] = 0
             logger.info(
-                f"Congestion MANUALLY RESOLVED at {target_key} (id={existing.id})"
+                f"Congestion MANUALLY RESOLVED at {target_key} (id={resolved.id})"
             )
-            return resolved_event
-        return None
+        else:
+            target_key = find(self._resolved_events)
+            if target_key is None:
+                return None
+            resolved = self._resolved_events[target_key]
+        return resolved.model_copy(update={"status": CongestionStatus.CLEAR})
 
     def is_congested(self, lane_id: str) -> bool:
         """

@@ -75,16 +75,16 @@ class KPIService:
         if total_vehicles > 0:
             average_wait_time = sum(v.waiting_time for v in vehicles) / total_vehicles
 
-        # Active alerts = currently CONGESTED intersections
-        active_alerts = congestion_response.total_congested
-
-        # Congestion percentage
-        total_lanes = len(density_response.lanes)
-        congested_lanes = sum(
+        # Active alerts = alerts that nobody marked resolved
+        active_alerts = sum(
             1
             for e in congestion_response.events
             if e.status == CongestionStatus.CONGESTED and e.resolved_at is None
         )
+
+        # Congestion percentage: every full road, also when its alert is resolved
+        total_lanes = len(density_response.lanes)
+        congested_lanes = congestion_response.total_congested
         congestion_percentage: float = 0.0
         if total_lanes > 0:
             congestion_percentage = (congested_lanes / total_lanes) * 100.0
